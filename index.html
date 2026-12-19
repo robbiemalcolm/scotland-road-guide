@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ballater to Urquhart road guide</title>
-<meta name="claude:search" content="An audio road guide for the drive from Ballater on Deeside to Urquhart in Moray. It holds 23 short spoken stories about castles, bridges, villages and legends on three routes: the Lecht and Speyside, Strathdon and Huntly, and the Cabrach and Dufftown. A passenger taps a stop to hear its story, or the page plays each one by GPS as the car approaches. A storytelling tour guide for a car journey.">
+<meta name="claude:search" content="An audio road guide for the drive from Ballater on Deeside to Urquhart in Moray. It holds about a hundred short spoken stories about castles, bridges, villages and legends on three routes, with the road by Rhynie, the Cabrach and Dufftown told as a near-continuous tale. A passenger taps a stop to hear its story, or the page plays each one by GPS as the car approaches. A storytelling tour guide for a car journey.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
 <style>
@@ -40,7 +40,7 @@ header p{margin:6px 0 0;color:var(--soft)}
 </style>
 <header>
   <h1>Ballater to Urquhart</h1>
-  <p>Your guide for the road home. 23 stories across three routes.</p>
+  <p id="tagline">Your guide for the road home.</p>
 </header>
 
 <style>
@@ -114,11 +114,12 @@ header p{margin:6px 0 0;color:var(--soft)}
 const GROUPS=[
  {id:"start",title:"Setting off",sub:"All routes"},
  {id:"lecht",title:"The Lecht and Speyside",sub:"A939 by Corgarff and Tomintoul, then Glenlivet and the A95"},
- {id:"don",title:"Deeside, Strathdon and Rhynie",sub:"A93 and A97 by Kildrummy"},
+ {id:"don",title:"Deeside, Cromar and Strathdon to Rhynie",sub:"A93 to Dinnet, then the A97 by Kildrummy"},
  {id:"huntly",title:"Huntly, Keith and Fochabers",sub:"A96 from Huntly"},
  {id:"cabrach",title:"The Cabrach and Dufftown",sub:"A941 from Rhynie"},
  {id:"spey",title:"Down the Spey to Elgin",sub:"Craigellachie, Rothes and the A941"},
- {id:"home",title:"Home",sub:""}
+ {id:"home",title:"Home",sub:"A96 to Lhanbryde, then Urquhart"},
+ {id:"extra",title:"Stories for the quiet stretches",sub:"Played by themselves when the road goes quiet"}
 ];
 /* lat/lon are approximate; r is the trigger distance in metres. point:true means a landmark you can see,
    so the GPS lead-in says which side of the road it is on. */
@@ -240,11 +241,221 @@ const STOPS=[
  "By 1454 only a handful of monks were left, so it was joined to Pluscarden, and the stones were carried off. Nothing remains above the ground.",
  "That is the road home, told. Thank you for your company, the pair of you. Now, put the kettle on."]}
 ];
+/* New located stories for the Rhynie, Cabrach and Dufftown route. km is the rough distance from Ballater. */
+const NEW_STOPS=[
+{id:"craigendarroch",g:"don",z:"dee",km:1,name:"Craigendarroch",tease:"The hill of the oaks",lat:57.0550,lon:-3.0250,r:700,
+ text:["The steep wooded hill behind the town is Craigendarroch, the crag of the oaks. Oak is rare this far up Deeside, and these woods were long cut for their bark, which was used to tan leather.","Behind it runs the Pass of Ballater, a narrow gap between the crags. Before there was a town, that pass was the road, and anyone holding it held upper Deeside. Keep that in mind today. Nearly everything I tell you comes down to who held which pass."]},
+
+{id:"cambus",g:"don",z:"dee",km:6,name:"Cambus o' May",tease:"The ferry that became a bridge",lat:57.0659,lon:-2.9565,r:1100,point:true,
+ text:["Down on the river is the white suspension footbridge of Cambus o' May. The name means the crook of the plain, for the bend the Dee makes here. Until 1905 you crossed by ferry. Then a local man who had done well in the south gave the bridge as a gift.","It stood for a hundred and ten years until Storm Frank, at the very end of 2015, when the Dee came down carrying whole trees and twisted it like wire. It took more than five years to mend, and reopened in the spring of 2021."]},
+
+{id:"byron",g:"don",z:"dee",km:7.5,name:"Byron's Deeside",tease:"A poet, aged eight",lat:57.0680,lon:-2.9350,r:800,
+ text:["Across the river is the farm of Ballaterach. In 1796 a boy of eight was sent there from Aberdeen to get his strength back after scarlet fever. He ran wild on these hills, and is said to have lost his heart to the farmer's daughter, Mary Robertson.","The boy was George Gordon, soon to be Lord Byron. Years later, famous and far away, he was still writing about dark Lochnagar and what he called Morven of snow. We will see Morven shortly, on our left."]},
+
+{id:"dinnet",g:"don",z:"dee",km:10.5,name:"Dinnet",tease:"Where the Highlands begin",lat:57.0730,lon:-2.8920,r:1000,
+ text:["This is Dinnet, and by old tradition it is the door of the Highlands. West of here was Gaelic country well into the 1800s. East of here they spoke Scots.","We turn north now, and leave the Dee for good. The moor around us is the Muir of Dinnet, a floor of sand and gravel dumped by the melting ice. Where great blocks of ice were buried and slowly thawed, they left hollows. Two of those hollows are the lochs coming up."]},
+
+{id:"kinord",g:"don",z:"cromar",km:13,name:"Loch Kinord",tease:"An island made by hand",lat:57.0900,lon:-2.9150,r:900,
+ text:["Loch Kinord, on our left. One of its little islands is not natural. It is a crannog, built by hand from timber and stone about two thousand years ago, as a house on the water.","The larger island once carried a castle. King James the Fourth is said to have stayed there in 1504, and Parliament ordered it pulled down in 1648. On the north shore stands the Kinord Cross, a slab carved with an interlaced cross about eleven hundred years ago."]},
+
+{id:"davan",g:"don",z:"cromar",km:14.5,name:"Loch Davan",tease:"The Roman town that never was",lat:57.1030,lon:-2.9150,r:800,
+ text:["And now Loch Davan, on the other side. Victorian antiquaries got very excited about this loch. The Greek geographer Ptolemy listed a town in the north called Devana, and Davan sounded close enough. So they declared the humps and banks on its shore to be a lost Roman city.","They are in fact the hut circles and cattle yards of Iron Age farmers. Less grand, but real, and you can still walk among them."]},
+
+{id:"blelack",g:"don",z:"cromar",km:17,name:"Blelack and the fairies",tease:"A curse from the Seely Howe",lat:57.1200,lon:-2.9280,r:1100,
+ text:["Off to our right is Blelack, and a fairy story with a date on it. The laird of Blelack was a Gordon and a Jacobite. Before riding off to the rising of 1745, he decided to clear the fairies from a hollow on his land called the Seely Howe.","He hired a local man with a reputation as a magician, John Farquharson. The fairies refused to go until they were given somewhere else to live, so he sent them to the Hill of Fare. They hated it, and they cursed both men for it. The laird, the story adds, died without an heir."]},
+
+{id:"logie",g:"don",z:"cromar",km:18.5,name:"Logie Coldstone",tease:"Two parishes and a healing well",lat:57.1310,lon:-2.9400,r:800,
+ text:["Logie Coldstone. The double name is a marriage. Logie and Coldstone were separate parishes until 1618, when they were joined and neither would give up its name.","Just outside the village are the Poldhu wells, iron-rich springs that folk once travelled a long way to drink. The water tastes like a rusty nail, I am told. This whole green bowl of farmland is the Howe of Cromar, sheltered by hills on three sides."]},
+
+{id:"morven",g:"don",z:"cromar",km:20,name:"Morven",tease:"The big hill",lat:57.1500,lon:-2.9420,r:900,
+ text:["The great rounded hill to our left is Morven, which simply means the big hill. It is close on three thousand feet, and it holds snow long after the fields are green. That was Byron's Morven of snow.","In 1859 Queen Victoria rode a pony to the top. She wrote afterwards of the view, with the sea visible in one direction and the Cairngorms in the other."],
+ callbacks:[{if:"byron",text:"So the boy from Ballaterach and the Queen both stood up there, sixty years apart."}]},
+
+{id:"migvie",g:"don",z:"cromar",km:21.5,name:"The Migvie Stone",tease:"A Pictish horseman",lat:57.1560,lon:-2.9300,r:800,
+ text:["A mile to our right is the tiny kirk of Migvie. In its kirkyard stands a Pictish stone more than a thousand years old, carved with a cross made of knotwork, and beside it a man on horseback.","Migvie was once the seat of the lords of Cromar, with a castle long since gone. The Picts will be with us all day. They left no books, only stones, and we are driving through the middle of their country."]},
+
+{id:"tillypronie",g:"don",z:"cromar",km:23,name:"Tillypronie",tease:"A house with a royal foundation stone",lat:57.1680,lon:-2.9400,r:900,
+ text:["Up on the hillside is Tillypronie House. Its foundation stone was laid in 1867 by Queen Victoria herself, as a favour to the owner, Sir John Clark, the son of her doctor.","It sits over a thousand feet up, and its gardens were made to look straight down the Howe of Cromar to Lochnagar. We are climbing now, out of Deeside altogether."]},
+
+{id:"boultenstone",g:"don",z:"cromar",km:25.5,name:"The pass to Donside",tease:"Between two rivers",lat:57.1870,lon:-2.9560,r:1100,
+ text:["This is the top of the pass at Boultenstone. Behind us every burn runs to the Dee. Ahead, every burn runs to the Don.","For centuries this was a drove road. Each autumn, black cattle from the north were walked over here in their hundreds, on their way to the great sales at Falkirk, two weeks' walk to the south. The drovers slept in the heather beside the beasts, wrapped in their plaids."]},
+
+{id:"donside",g:"don",z:"don",km:29.5,name:"The River Don",tease:"A mile o' Don",lat:57.2080,lon:-2.9900,r:1000,
+ text:["And here is the Don. There is an old rhyme that every Aberdeenshire child once knew. A mile of Don is worth two of Dee, except for salmon, stone and tree.","It means the Dee has the fish, the granite and the pinewoods, and the Don has the good farmland. Look at the fields from here on and you will see the rhyme was right. And where there is good land, there are lairds to fight over it."]},
+
+{id:"glenkindie",g:"don",z:"don",km:35,name:"Glenkindie",tease:"The harper who charmed the fish",lat:57.2140,lon:-2.9450,r:1100,
+ text:["Glenkindie. An old ballad tells of a harper of this name, the best that ever played. He could harp a fish out of the salt water, it says, and water out of a stone. A king's daughter fell in love with his playing, and it ended badly for everyone, as ballads do.","Under a field near here is an earth house, a curved stone passage roofed with great slabs, built about two thousand years ago. You can still crawl inside. Nobody is quite sure whether they were stores, shrines or hiding places."]},
+
+{id:"towie",g:"don",z:"don",km:37.5,name:"Towie",tease:"The other burned castle",lat:57.2150,lon:-2.9150,r:1000,
+ text:["Across the river is Towie, and a grim puzzle. In 1571 the Gordons of Auchindoun burned a Forbes castle with the lady of the house, her children and her servants inside. The ballad Edom o' Gordon tells it.","Most people today place it at Corgarff, up the Don. But older historians were sure it happened here, at Towie, and one counted thirty-seven dead. The last stones of Towie Castle were cleared away in the 1980s, so the argument will never be settled on the ground. Remember the name Auchindoun. We will pass its ruin this afternoon."]},
+
+{id:"mossat",g:"don",z:"don",km:44.5,name:"Mossat and the black cattle",tease:"Where a breed was made",lat:57.2620,lon:-2.8850,r:900,
+ text:["At Mossat a road turns east for Alford, and that is cattle country. A few miles down it, at Tillyfour, a farmer called William McCombie spent the middle of the 1800s breeding the local black hornless cattle into something better.","In 1878 he took them to the great exhibition in Paris and beat every breed in the world. Those were the first famous Aberdeen Angus. Every Angus steak on every menu traces back to a handful of farms around here."]},
+
+{id:"lumsden",g:"don",z:"don",km:46.5,name:"Lumsden",tease:"A village from nothing",lat:57.2770,lon:-2.8720,r:900,
+ text:["Lumsden. Two hundred years ago this was bare moor. Around 1825 the laird of Clova, Harry Leith Lumsden, laid out a village on it, gave it his own name, and let plots to tradesmen. It worked, which not all such schemes did.","Today it has an odd distinction. Since 1979 it has been home to the Scottish Sculpture Workshop, and artists come from all over the world to cast bronze in a village of a few hundred souls."]},
+
+{id:"auchindoir",g:"don",z:"don",km:50,name:"Auchindoir",tease:"A kirk for toothache",lat:57.3086,lon:-2.8686,r:1000,point:true,
+ text:["Off the road here is the roofless kirk of Saint Mary at Auchindoir, built in the early 1200s and one of the best country churches of its age left in Scotland. Its doorway still has its carved zigzag arch.","Beside it was Saint Mary's Well, which was held to cure toothache. And a little west is Craig Castle, where one family of Gordons lived for three hundred and fifty years, father to son. Gordons again. This is where their country begins."]},
+
+{id:"druminnor",g:"don",z:"bogie",km:52,name:"Druminnor",tease:"The fatal beard",lat:57.3220,lon:-2.8450,r:800,
+ text:["Over to the east is Druminnor, the old seat of the chiefs of Forbes, the Gordons' great enemies. The legend goes that a Lord Forbes invited fifteen Gordons to a feast of reconciliation, with a Forbes seated beside each one.","The signal for murder was to be the chief stroking his beard. The feast went so well that he forgot, stroked his beard out of habit, and fifteen Gordons were stabbed where they sat. That is legend. The battle is fact. In 1571 the two families fought at Tillyangus, on the slopes just here, and the Forbeses lost."]},
+
+{id:"rhyniemap",g:"don",z:"bogie",km:54,name:"Rhynie in the 1860s",tease:"What the old map shows",lat:57.3340,lon:-2.8380,r:600,
+ text:["I have been looking at the Ordnance Survey map of this village made in the 1860s, six inches to the mile. It calls the place Muir of Rhynie. It marks a market stance in the square, where cattle and farm servants were hired twice a year. It marks a poorhouse on the road north.","And all around the village the surveyors have written, in their small careful lettering: sculptured stone found here. Stone cist and urn found here. Stone circle, remains of. Even then, they knew they were standing on something very old."]},
+
+{id:"chert",g:"don",z:"bogie",km:54.6,name:"The Rhynie chert",tease:"Four hundred million years",lat:57.3370,lon:-2.8450,r:700,
+ text:["Under an ordinary field on the edge of this village lies one of the most important fossil sites on Earth. In 1912 a doctor from Elgin, William Mackie, picked up a strange rock from a dyke here.","Inside it were plants, turned to stone so perfectly you can see every cell. They grew beside a hot spring four hundred and seven million years ago, when life had only just crept out of the water. With them are some of the first land animals, no bigger than a pinhead. Scientists call it the Rhynie chert, and the earliest land plant ever described is named Rhynia."]},
+
+{id:"giants",g:"cabrach",z:"bogie",km:56,name:"The giants of Noth",tease:"A quarrel across twelve miles",lat:57.3350,lon:-2.8700,r:900,
+ text:["That hill above us, Tap o' Noth, had a giant, Jock o' Noth. Twelve miles east, on Bennachie, lived another, Jock o' Bennachie. They fell out over a lady, and took to hurling boulders at each other across the whole of the Garioch.","When the Ordnance Survey men came here in the 1860s they wrote the story down in their name book, quite solemnly, to explain a great stone on the hillside. One version says you can still see the marks of five enormous fingers on it."]},
+
+{id:"scurdargue",g:"cabrach",z:"cabrach",km:57.5,name:"Scurdargue",tease:"Jock and Tam",lat:57.3300,lon:-2.8950,r:800,
+ text:["This farm country is Scurdargue, and half the Gordons in the world come from it. Around 1400 the Gordon line ended in an heiress, who married a Seton. Her sons took the Gordon name and became the great earls.","But she had two cousins born out of wedlock, Jock of Scurdargue and Tam of Ruthven. They had sons by the dozen. Their descendants, the Jock and Tam Gordons, always claimed they were the real thing, and that the earls were only Setons in a borrowed name."]},
+
+{id:"lesmoir",g:"cabrach",z:"cabrach",km:59,name:"Lesmoir",tease:"A castle that vanished",lat:57.3220,lon:-2.9150,r:800,
+ text:["Somewhere in these fields stood Lesmoir Castle, home of a branch of those Gordons. In 1647, during the civil wars, a Covenanting army under General Leslie drained its moat, stormed it, and is said to have hanged the garrison of twenty-seven men.","After that it was a quarry. Carved stones from Lesmoir turned up in farm walls and at Craig Castle. Now there is only a green mound. We start climbing here, into a very different country."]},
+
+{id:"buck",g:"cabrach",z:"cabrach",km:62,name:"The Buck",tease:"The hill at the corner of three counties",lat:57.3180,lon:-2.9600,r:1100,
+ text:["The pointed hill on our left is the Buck of the Cabrach, about two thousand four hundred feet. It was the meeting point of the old counties, and from the top on a clear day you can see the sea.","There is a fiddle tune named after it, a good quick jig. And the new distillery down in the glen has named one of its stills the Buck, for making whisky the way the smugglers did."]},
+
+{id:"cabrachmap",g:"cabrach",z:"cabrach",km:66.5,name:"The Cabrach on the old map",tease:"A parish full of people",lat:57.3300,lon:-3.0250,r:800,
+ text:["It looks empty now. So here is what the Ordnance Survey map of the 1860s shows within a mile of this spot. A church and a manse. A school. A post office. A corn mill and a smithy. A poorhouse. A ford on the burn. And a market stance, where fairs were held.","Every one of those needs people, and many hundreds lived in this parish then. The map is the best answer I know to anyone who thinks the hills were always empty."],
+ callbacks:[{if:"rhyniemap",text:"The same surveyors, the same small lettering, a few years after they drew Rhynie."}]},
+
+{id:"roywife",g:"cabrach",z:"cabrach",km:67.5,name:"Roy's Wife of Aldivalloch",tease:"A runaway bride",lat:57.3330,lon:-3.0350,r:800,
+ text:["Up the burn to our left is Aldivalloch, and you may know the song. John Roy of Aldivalloch married Isabel Stewart in 1727. He was a good deal older than she was, and before long she ran off with a younger man, David Gordon of Kirktown.","Old Roy went after them, caught up on the Braes of Balloch, and brought her home. Somebody in the glen, a shoemaker they say, made a cheeky song of it. Mrs Grant of Carron polished it up, Robert Burns admired it, and it has been sung ever since."]},
+
+{id:"deveron",g:"cabrach",z:"cabrach",km:69,name:"The Deveron",tease:"A river is born",lat:57.3500,lon:-3.0250,r:800,
+ text:["The water beside us is the young River Deveron. It rises in these hills and wanders sixty miles to reach the sea between Banff and Macduff.","Remember Banff. Two stories are waiting for us in Dufftown, and one of them is about a clock from that town, and a man who should not have been hanged when he was."]},
+
+{id:"inverharroch",g:"cabrach",z:"cabrach",km:71,name:"The Cabrach Distillery",tease:"Legal at last",lat:57.3680,lon:-3.0250,r:900,
+ text:["At Inverharroch farm, in a steading built in 1849, there is a new distillery owned by the community itself. Its first spirit ran in October 2024.","When whisky was made legal in 1823, three licensed distilleries opened in the Cabrach, where there had been dozens of secret ones. All three failed. For well over a century this glen, which taught Scotland how to make malt whisky, made none. Now it does again, and the profits go back into the glen."]},
+
+{id:"glacks",g:"cabrach",z:"fiddich",km:75,name:"The Glacks of Balloch",tease:"Over the top to Glen Fiddich",lat:57.3850,lon:-3.0600,r:1100,
+ text:["We are crossing the Glacks of Balloch, the pass between the Deveron and the Fiddich. Smugglers' ponies came this way by night, loaded with small casks, heading for the coast.","Down to our left runs Glen Fiddich, the valley of the deer. It is deer forest still. Queen Victoria came to the shooting lodge there in 1867, and the stag from this glen is now on whisky bottles in every airport in the world."],
+ callbacks:[{if:"roywife",text:"And these are the braes where old Roy caught up with his runaway wife."}]},
+
+{id:"clock",g:"cabrach",z:"fiddich",km:83.8,name:"The clock that hanged Macpherson",tease:"Fifteen minutes fast",lat:57.4448,lon:-3.1284,r:450,point:true,
+ text:["Look at the clock tower in the square. In 1700 a fiddler and freebooter called James Macpherson was condemned to hang at Banff. The story is that a pardon was on its way, and that the sheriff, who hated him, put the town clock forward fifteen minutes and hanged him before the rider arrived.","Macpherson played a last tune under the gallows, offered his fiddle to the crowd, and when no one would take it, broke it over his knee. The clock that hanged him was later brought here from Banff. So they say. The tower was also the town jail, and for a while, it is whispered, it hid an illicit still."],
+ callbacks:[{if:"deveron",text:"That is the Banff story I promised you at the Deveron."}]},
+
+{id:"stephen",g:"cabrach",z:"fiddich",km:84.3,name:"The herd boy and the railway",tease:"From Dufftown to the Rockies",lat:57.4490,lon:-3.1280,r:450,
+ text:["Here is the second Dufftown story. In 1829 a carpenter's son called George Stephen was born here. He started work as a herd boy, went to Canada at twenty-one with nothing, and became president of the Bank of Montreal.","Then he took on the thing everyone said could not be done, a railway across Canada to the Pacific. He nearly went bankrupt building it. He ended up Lord Mount Stephen, and there is a mountain in the Rockies with his name on it. Hold on to that story until the next village."]},
+
+{id:"glenfiddich",g:"cabrach",z:"fiddich",km:85,name:"Glenfiddich",tease:"Second-hand stills",lat:57.4550,lon:-3.1270,r:600,
+ text:["At the foot of the town is Glenfiddich. William Grant had worked twenty years at another distillery, saving for his own. In 1886 he bought a set of second-hand stills from Cardhu for about a hundred and twenty pounds, and built this place with his seven sons and two daughters.","The first spirit ran on Christmas Day 1887. It is still owned by his family, five generations on, which in this business is rare."]},
+
+{id:"cooperage",g:"spey",z:"spey",km:89,name:"The Speyside Cooperage",tease:"Mountains of casks",lat:57.4820,lon:-3.1800,r:700,point:true,
+ text:["Look for the pyramids of barrels. This is the Speyside Cooperage, and well over a hundred thousand casks pass through it every year, to be mended, rebuilt and charred.","Whisky gets most of its colour and a great deal of its taste from the oak. Most of these casks held American bourbon first. A cooper serves a four-year apprenticeship and is paid by the cask, so they work at a pace you would not believe, with hammers and hoops and no glue at all."]},
+
+{id:"standfast",g:"spey",z:"spey",km:91,name:"Stand fast, Craigellachie",tease:"A telegram to Canada",lat:57.4940,lon:-3.1960,r:500,
+ text:["Craigellachie. The war cry of Clan Grant was Stand fast, Craigellachie, and this village marks the lower end of their country.","In 1884 the Canadian railway was out of money and about to collapse. George Stephen, in London, scraped together one last loan and cabled his cousin in Montreal three words. Stand fast, Craigellachie. A year later the last spike of the line was driven, at a place in British Columbia they named Craigellachie."],
+ callbacks:[{if:"stephen",text:"That was our herd boy from Dufftown, remembering home."}]},
+
+{id:"macallan",g:"spey",z:"spey",km:92.5,name:"Macallan",tease:"A distillery under the grass",lat:57.5000,lon:-3.2000,r:700,
+ text:["Across the Spey, on the hill, is Macallan. The old white house you may glimpse is Easter Elchies, built in 1700. The distillery took out its licence in 1824, among the first after the law changed.","In 2018 they opened a new one, and you would hardly know it was there. It is buried under a rolling roof of turf, like a row of ancient burial mounds. It cost a hundred and forty million pounds."]},
+
+{id:"forsyths",g:"spey",z:"spey",km:96.5,name:"The coppersmiths of Rothes",tease:"Where stills come from",lat:57.5300,lon:-3.2070,r:450,
+ text:["Rothes has a trade most people never think about. Somebody has to make the stills. Forsyths, here in the town, have been beating copper into shape since the 1800s.","A pot still is hammered by hand, and its exact shape decides the whisky. So when a still wears out, the distillery orders a copy, dents and all. Stills made in this small town are working in Japan, India, Ireland and America."]},
+
+{id:"glengrant",g:"spey",z:"spey",km:97.2,name:"Glen Grant",tease:"The Major and his safe",lat:57.5340,lon:-3.2120,r:450,
+ text:["At the top of the town is Glen Grant, founded in 1840 by two brothers who had learned the business as smugglers. The son of one of them, Major James Grant, was a showman.","He put in electric light before almost anyone in the north. He is said to have owned the first motor car in the Highlands. And in the garden behind the distillery he built a safe into the rock beside the burn, so he could pour his guests a dram and add water straight from the stream."]},
+
+{id:"glenrothes",g:"spey",z:"laich",km:100.5,name:"The Glen of Rothes",tease:"Out of the hills",lat:57.5600,lon:-3.2400,r:1200,
+ text:["This narrow gap is the Glen of Rothes, and it is the last pass of the day. A railway ran through here from 1858, built to carry Speyside whisky down to Elgin and the sea. You can still pick out its embankments.","When we come out of the other end the hills will be behind us. Ahead is the Laich of Moray, the low country, which has some of the kindest weather in Scotland. Nearly home."]},
+
+{id:"longmorn",g:"spey",z:"laich",km:106,name:"Longmorn",tease:"The road to Japanese whisky",lat:57.6050,lon:-3.2850,r:1100,
+ text:["Longmorn. The name is far older than the distillery. It is thought to mean the church of Saint Marnan, a holy man of the early centuries.","In April 1919 a young Japanese chemist called Masataka Taketsuru came here and talked his way into a few days of work in the still house. He filled a notebook with everything he saw. He went home, helped build Japan's first whisky distillery, then founded Nikka. The whole of Japanese whisky has a little of this place in it."]},
+
+{id:"birnie",g:"spey",z:"laich",km:108.5,name:"Birnie",tease:"Roman silver and a thousand-year bell",lat:57.6180,lon:-3.3000,r:900,
+ text:["Two miles west of us is Birnie Kirk, built around 1140, and for a time the cathedral of the bishops of Moray before there was any cathedral in Elgin. Inside is a square bronze bell said to be over a thousand years old.","In fields beside the kirk, archaeologists found two hoards of Roman silver coins in 2000 and 2001, hundreds of them, one lot still in its leather purses. No Roman fort stood within a hundred miles. The likeliest explanation is that Rome was paying the local chief to keep the peace."]},
+
+{id:"thunderton",g:"spey",z:"laich",km:113,name:"Thunderton House",tease:"The Prince's sheets",lat:57.6490,lon:-3.3100,r:500,
+ text:["In the middle of Elgin stands Thunderton House. In March 1746 Bonnie Prince Charlie spent eleven days there, ill with a fever, while his army waited. A month later came Culloden.","His hostess, old Mrs Anderson of Arradoul, kept the sheets he had slept in. She put them away, and the story goes that when she died, twenty-five years later, she was buried wrapped in them."]},
+
+{id:"coxton",g:"home",z:"laich",km:117,name:"Coxton Tower",tease:"The house that could not burn",lat:57.6400,lon:-3.2450,r:800,
+ text:["A little way south of the road is Coxton Tower, built by the Innes family in the early 1600s, and it has a peculiarity. There is no wood in it. Every floor is a stone vault. Even the roof is stone slabs.","The door was nine feet off the ground, reached by a ladder you pulled up behind you. After everything we have heard today about castles and fire, you can see what the Inneses were thinking."],
+ callbacks:[{if:"towie",text:"Nobody was going to do to Coxton what was done at Towie."}]},
+
+{id:"lhanbryde",g:"home",z:"laich",km:119,name:"Lhanbryde",tease:"Saint Bride's and a lost sea loch",lat:57.6370,lon:-3.2220,r:700,
+ text:["Lhanbryde, the church of Saint Bride. Lhan is an old Celtic word for a church, the same as the Welsh llan.","North-west of here the flat fields were once water. Loch Spynie was an arm of the sea, and ships came up it to a harbour below the bishop's palace. It silted and shrank, and around 1810 Thomas Telford cut a canal to drain most of what was left. So that is Telford twice today, once holding a river back and once letting a loch go."]},
+
+{id:"deilstanes",g:"home",z:"laich",km:121.5,name:"The Deil's Stanes",tease:"Three times round at midnight",lat:57.6500,lon:-3.2030,r:650,
+ text:["Just beyond the village, at a crossroads, stand the Deil's Stanes, what is left of a stone circle four thousand years old. When the Ordnance Survey came in 1870, the surveyor wrote in his name book that they were known as the Nine Stones of Urquhart, but that some had been carted off when the field was first ploughed, and only six remained.","There are five today. And the old folk said that if you walk three times round them at midnight, the Devil will appear. I would not try it on the way home."]}
+];
+
+/* Interludes: not tied to one spot. The page plays one when it has been quiet for a while, chosen by the part of the route you are in. */
+const INTERLUDES=[
+{id:"i_dee_1",z:"dee",name:"The Dee",tease:"A royal river",text:["A word about the river on our right. The Dee runs eighty-five miles from the Cairngorm plateau to Aberdeen harbour, and it is one of the cleanest big rivers in Europe. It still holds freshwater pearl mussels, which can live for a hundred years.","People call it Royal Deeside, but that only dates from 1848, when Victoria and Albert took Balmoral after a wet holiday further west put them off the other side of the country."]},
+{id:"i_dee_2",z:"dee",name:"The Deeside line",tease:"A railway under the tyres",text:["For a hundred years a railway ran along this valley from Aberdeen. It carried the royal train, and the royal mail, known as the Messenger. It closed in 1966.","Much of the track bed is now the Deeside Way, a path for walkers and bicycles. You will see it keeping us company, a flat green line beside the road."]},
+{id:"i_dee_3",z:"dee",name:"Granite",tease:"What the hills are made of",text:["The pinkish rock in the cuttings is granite. It cooled slowly, miles underground, about four hundred million years ago. Aberdeen was built of it, and so were London's bridges and half the harbour walls of the empire.","Hold up a piece in the sun and it glitters. That is mica. Aberdonians call their town the Silver City because of it."]},
+
+{id:"i_cro_1",z:"cromar",name:"Reading the names",tease:"Gaelic on the signposts",text:["Watch the signposts and you can read the old language. Bal means a farm or township. Inver is a river mouth. Auch is a field. Tilly or Tully is a small hill. Craig is a rock.","But Aber, and Pit, as in Pitlochry, are older still. Those are the words of the Picts, and you only find them in the east of Scotland."]},
+{id:"i_cro_2",z:"cromar",name:"The mapmakers",tease:"How the old maps were made",text:["I keep mentioning the Ordnance Survey. In the 1860s its surveyors walked every field in this county with chains and theodolites, and drew it at six inches to the mile.","For every name on the map they needed witnesses. So they went to the minister, the schoolmaster and the oldest farmers, and wrote down in a name book what each place was called, how to spell it, and any story attached. Those books survive. Some of today's tales come straight from them."]},
+{id:"i_cro_3",z:"cromar",name:"Capercaillie",tease:"The horse of the woods",text:["The pinewoods of Deeside are one of the last homes of the capercaillie, a grouse the size of a turkey. The name is Gaelic for the horse of the woods.","It died out in Scotland in the 1700s and was brought back from Sweden in 1837. It is in trouble again now. If you ever meet a cock capercaillie in spring, give him room. They have been known to attack Land Rovers."]},
+{id:"i_cro_4",z:"cromar",name:"Doric",tease:"Fit like?",text:["Now that we are out of the Highlands, a little of the local tongue. This is Doric. Fit like means how are you, and the answer is nae bad, or chavin awa, struggling on. A quine is a girl and a loon is a boy. Far are ye gaun means where are you going.","The trick is that every W-H becomes an F. What, where, when: fit, far, fan."]},
+{id:"i_cro_5",z:"cromar",name:"Stone circles",tease:"A fashion found nowhere else",text:["Aberdeenshire has a kind of stone circle found nowhere else in the world. One great stone is laid flat on its side, with a tall stone standing at each end of it, and the rest of the ring runs round from there.","There are about seventy of them, mostly four thousand years old. The flat stone nearly always sits on the south side, where the summer moon skims low across it."]},
+
+{id:"i_don_1",z:"don",name:"Forbes and Gordon",tease:"The feud behind the castles",text:["You will have noticed two names coming round again and again. The Forbeses held Donside. The Gordons held Strathbogie, to the north. For two hundred years they fought over the ground between, which is the ground we are on.","At the Reformation they took opposite sides, the Forbeses Protestant and the Gordons Catholic, and after that every national quarrel was an excuse to settle a local one."]},
+{id:"i_don_2",z:"don",name:"Castle country",tease:"More castles than anywhere",text:["Aberdeenshire has more castles to the acre than any other part of Britain, about three hundred of them. Most are tower houses, tall and narrow, built by lairds who could not afford an army but could afford thick walls.","The door is usually upstairs. The windows near the ground are slits. The pretty turrets at the top came later, when showing off began to matter more than staying alive."]},
+{id:"i_don_3",z:"don",name:"The 1715",tease:"Bobbing John",text:["The lord of this stretch of the Don in 1715 was the Earl of Mar, known as Bobbing John because he changed sides so often. Passed over for office by the new King George, he came north in a huff, raised the Stuart standard at Braemar, and called out the clans.","It is said the gilt ball fell off the top of the flagpole as it went up, and the Highlanders took it for a bad omen. They were right."]},
+{id:"i_don_4",z:"don",name:"Brose and bothies",tease:"Life on a farm toun",text:["A hundred and fifty years ago the big farms here were worked by unmarried men who were hired at the market for six months at a time, and lived together in a bothy or a chaumer above the stable.","They lived on oatmeal. Brose is oatmeal with boiling water poured on, stirred with the handle of the spoon. And in the evenings they made up songs about the farmers who fed them badly. Those are the bothy ballads, and they name names."]},
+{id:"i_don_5",z:"don",name:"The feeing market",tease:"A handshake and a shilling",text:["Those market stances on the old maps were for more than cattle. Twice a year, at Whitsun and Martinmas, the farm servants gathered there to be hired, or fee'd.","A farmer would look a man over, name a wage, and seal it with a shilling of arles money. If the place turned out badly you were stuck for six months, and then you warned every lad at the next market."]},
+{id:"i_don_6",z:"don",name:"Kildrummy stone",tease:"Sandstone in granite country",text:["Notice the buildings changing colour. Around Kildrummy the stone is a warm cream sandstone, a little island of it in a sea of grey granite. It cuts like cheese when fresh and hardens in the air.","Masons prized it. That is why the old kirks and castles here have such fine carved doorways, when a few miles away they are plain."]},
+{id:"i_don_7",z:"don",name:"The Picts",tease:"A people known by their stones",text:["The Picts ruled this country for about six hundred years, until around the year 900. The Romans gave them the name, which may mean the painted people. We do not know what they called themselves.","They carved the same mysterious symbols again and again on standing stones. A crescent with a V. A double disc. A strange beast with a long snout that nobody can identify. This county has more of those stones than anywhere else."]},
+{id:"i_don_8",z:"don",name:"The Garioch and Bennachie",tease:"The hill everyone looks for",text:["Away to the east, when the road rises, look for a hill with a sharp rocky nipple on top. That is Bennachie, and to anyone from Aberdeenshire it means home.","Its name will come up again shortly, along with a giant."]},
+
+{id:"i_bog_1",z:"bogie",name:"Strathbogie",tease:"The Gordon heartland",text:["The stream through Rhynie is the Water of Bogie, and this is Strathbogie, the forty-eight davochs of land that Robert the Bruce gave to Sir Adam Gordon after Bannockburn.","The Gordons had come from the Borders. Within a few generations they were the most powerful family in the north, and their chief was known as the Cock o' the North."]},
+
+{id:"i_cab_1",z:"cabrach",name:"How to hide a still",tease:"Smoke and water",text:["An illicit still needed three things. Running water, peat, and somewhere the smoke would not be seen. So they built them into burn banks and roofed them with turf.","One trick was to lead the smoke through a flue into the chimney of a nearby cottage. Another was to work only on days of low cloud, which, up here, was not much of a restriction."]},
+{id:"i_cab_2",z:"cabrach",name:"The gaugers",tease:"Cat and mouse",text:["The excisemen were called gaugers, and they were hated. They rode in from the towns, and word of them usually travelled faster than their horses.","The whisky went out in small casks called ankers, two to a pony, in strings of twenty ponies by night. Across the Highlands women carried it too, in tin vessels shaped to sit under a skirt, so that a surprising number of them appeared to be expecting."]},
+{id:"i_cab_3",z:"cabrach",name:"The Act of 1823",tease:"How smuggling ended",text:["What ended the smuggling was a change in the law. In 1823 the Duke of Gordon, who owned much of this country, persuaded Parliament to cut the duty and make a licence cheap.","In return the lairds promised to put down the illicit stills on their own land. Within ten years, smuggling had all but died. A good many of the famous names on Speyside began as smugglers who took the licence."]},
+{id:"i_cab_4",z:"cabrach",name:"Grouse moor",tease:"Why the hills are patchwork",text:["See how the heather is in patches, like a quilt. That is muirburn. Keepers burn it in strips, so there is always young heather for the grouse to eat beside old heather for them to hide in.","Red grouse live nowhere in the world but Britain and Ireland. And the white shapes you might see on the tops in winter are mountain hares, which change their coats with the season."]},
+{id:"i_cab_5",z:"cabrach",name:"Snowed in",tease:"Winter in the Cabrach",text:["This road is one of the first in the country to block with snow. In the old days the Cabrach could be cut off for weeks. Families laid in a boll of meal, a barrel of salt herring and a stack of peat, and waited.","Even now, when the snow gates close, the folk up here are the last in the county to be dug out."]},
+{id:"i_cab_6",z:"cabrach",name:"The emptying",tease:"Where they went",text:["People ask where everyone went. Some went to the war and did not return. More simply left. The farms were small and high and the land was poor, and after 1900 there was easier work in the towns, in Canada and in New Zealand.","The same story was told in every high glen in Scotland. The Cabrach just had further to fall, because it had once been so full."]},
+{id:"i_cab_7",z:"cabrach",name:"After Culloden",tease:"Men in the heather",text:["After Culloden in 1746, this was one of the places where beaten Jacobites went to ground. The Cabrach had Jacobites of its own, and the government's soldiers came looking that summer.","But the hills are wide and the people kept their mouths shut. That same closeness was to serve them well, a generation later, when the visitors were excisemen."]},
+
+{id:"i_fid_1",z:"fiddich",name:"Why whisky here",tease:"Water, barley, peat and a railway",text:["Why is half of Scotland's malt whisky made within twenty miles of here? Soft water off the granite. Barley from the Laich of Moray, a day's cart ride away. Peat on every hill.","And then, in the 1860s, a railway, which brought coal in and took whisky out. The smugglers had the skill already. All they needed was a way to sell it."]},
+{id:"i_fid_2",z:"fiddich",name:"How it is made",tease:"Barley to spirit",text:["Malt whisky is only three things: barley, water and yeast. The barley is soaked until it sprouts, then dried, which is the malting. It is ground and steeped in hot water to draw out the sugar.","Yeast turns the sugar into a sort of strong beer. Then it is boiled twice in copper stills, and only the middle part of the second run, the heart, is kept. And then it waits in oak, for at least three years, and usually far longer."]},
+{id:"i_fid_3",z:"fiddich",name:"The angels' share",tease:"What the warehouses lose",text:["While whisky sleeps in the cask, about two parts in a hundred vanish through the wood every year. That is the angels' share.","Across Scotland, it adds up to tens of millions of bottles a year, gone into the air. On a still day in Dufftown you can smell where it went."]},
+{id:"i_fid_4",z:"fiddich",name:"Mortlach and the Danes",tease:"A battle on the Dullan",text:["The oldest tale in Dufftown is the battle of Mortlach, in 1010. King Malcolm the Second was being driven back by an army of Danes along the Dullan Water.","He turned to the little church, the story says, and vowed that if he won he would make it three spear lengths longer. Then he threw the Danish leader from his horse and strangled him with his own hands. The church got its extension. You can believe as much of that as you like."]},
+
+{id:"i_spe_1",z:"spey",name:"The Spey",tease:"The fastest river",text:["The Spey is the fastest-flowing big river in Scotland, and one of the longest. It drops a thousand feet from the Cairngorms to the sea, and it hardly meanders at all.","Anglers invented a special way of casting for it, because the banks are too wooded for a back swing. The Spey cast is now used on salmon rivers from Norway to Patagonia."]},
+{id:"i_spe_2",z:"spey",name:"The floaters",tease:"Timber down the river",text:["In the 1700s the great pine forests upriver were felled, and the only way to get the logs to the sea was to float them. Men called floaters lashed them into rafts and rode them down the Spey to the shipyards at Garmouth.","Before the rafts, a man would guide loose logs downstream sitting in a currach, a tiny round boat of hide stretched over a wicker frame. Then he carried it home on his back, thirty miles."]},
+{id:"i_spe_3",z:"spey",name:"The Muckle Spate",tease:"August 1829",text:["I have mentioned the Muckle Spate twice. Here is what happened. On the third and fourth of August 1829, a storm sat on the Cairngorms and it rained as nobody had ever seen.","The Spey rose seventeen feet at Fochabers. Every river from the Nairn to the Dee burst at once. Whole farms went to sea. A local laird, Sir Thomas Dick Lauder, rode the district afterwards and wrote down everything people told him, and that is why we know it so well."]},
+
+{id:"i_lai_1",z:"laich",name:"The Laich of Moray",tease:"Forty days more summer",text:["The old saying is that Moray has forty days more summer than anywhere else in Scotland. The mountains to the south and west catch the rain, and the low coast gets what is left, which is sunshine.","It is one of the driest corners of the country, and it grows some of the best malting barley in the world. The distilleries are in the hills. Their barley is from down here."]},
+{id:"i_lai_2",z:"laich",name:"The province of Moray",tease:"A kingdom within a kingdom",text:["A thousand years ago Moray was nearly a kingdom of its own, stretching from the Spey to the west coast. Its rulers were called mormaers, great stewards, and they bowed to the kings of Scots only when they had to.","One of them took the crown himself in 1040 and ruled Scotland for seventeen years, by most accounts rather well. His name was Macbeth."]},
+{id:"i_lai_3",z:"laich",name:"The Wizard of Gordonstoun",tease:"A laird without a shadow",text:["Out towards the coast is Gordonstoun. In the 1600s its laird, Sir Robert Gordon, studied in Italy and came home with a laboratory. So naturally he was said to be a wizard, who had sold his soul to the Devil, and lost his shadow as a deposit.","He built a perfectly round stable block, the story says, so that the Devil would find no corner to catch him in. It is still there. Schoolboys sleep in it now."]},
+{id:"i_lai_4",z:"laich",name:"The Wolf's country",tease:"Why Elgin feared the hills",text:["For the people of this low country, trouble always came from the hills behind us. Cattle raiders came down the glens we have just driven. So did the Wolf of Badenoch, in 1390.","That is why every old house in the Laich of any size was built to be defended, and why the burghs kept their gates shut at night."]},
+{id:"i_lai_5",z:"laich",name:"Elgin's doctor",tease:"A link back to Rhynie",text:["One more thread to tie off. The doctor who found the Rhynie fossils, William Mackie, practised here in Elgin. And Elgin has had a museum since 1843, run by its own townsfolk, one of the oldest of its kind in Scotland.","This town produced a remarkable number of amateur geologists. The sandstone quarries round about gave up fossil reptiles older than the dinosaurs, and the local gentlemen competed to find them."]},
+{id:"i_lai_6",z:"laich",name:"Cashmere",tease:"Mongolia to the Lossie",text:["Beside the river in Elgin is Johnstons, a woollen mill that has been on the same spot since 1797. In the 1850s they were the first in Scotland to weave cashmere.","The fibre comes from the undercoat of goats in Mongolia and China. It is washed in the soft water of the Lossie, and every stage from raw fleece to finished scarf is still done on that one site."]},
+{id:"i_lai_7",z:"laich",name:"The Clavie",tease:"New Year on the old calendar",text:["On the coast at Burghead, every eleventh of January, they still burn the Clavie. It is a half barrel packed with tar and staves, carried blazing through the streets on a man's shoulders, to a mound on the old Pictish fort.","The eleventh of January is New Year's Eve by the calendar Britain gave up in 1752. Burghead has kept it up regardless. A blackened bit of the Clavie in the house is luck for the year."]},
+{id:"i_lai_8",z:"laich",name:"The road told",tease:"Looking back",text:["Think what we have come through. A spa founded on a cure. Fairies with a grievance. Two burned castles and a harper. Plants four hundred million years old. Giants. A glen of smugglers. A hanged fiddler, a railway baron, and a prince with a fever.","All of it within a couple of hours of your own front door. Most people drive it and see only hills."]},
+
+{id:"i_any_1",z:"any",name:"General Roy's map",tease:"Mapping the Highlands after Culloden",text:["A hundred years before the Ordnance Survey came, there was an earlier map. After Culloden the army wanted to know the country it had just fought over. A young man called William Roy was given a few soldiers and eight years.","His Great Map shows every township, every patch of ploughed ground, every wood. It was drawn with a compass and chains, and coloured by hand. It is the last picture of the Highlands before the clearances, and the Ordnance Survey grew directly out of it."]},
+{id:"i_any_2",z:"any",name:"Weather lore",tease:"Reading the hills",text:["Country people here read the weather off the hills. When the mist sits on the tops like a cap, rain is coming. When it lies in the glens of a morning, the day will be fine.","And they say that if you can see the far hills very clearly, sharp enough to count the rocks, it will rain within the day. If you cannot see them at all, it is raining already."]}
+];
+
+STOPS.push(...NEW_STOPS);
+/* Zone, distance along the route and tighter trigger circles for the older stops on this route. */
+const TUNE={ballater:{z:"dee",km:0},tullich:{z:"dee",km:2.5},vat:{z:"cromar",km:12,lat:57.086,lon:-2.925,r:1500},
+ glenbuchat:{z:"don",km:31,r:1500},kildrummy:{z:"don",km:41,r:1500},rhynie:{z:"bogie",km:53.5,r:1000},
+ cabrach:{z:"cabrach",km:64.5,lat:57.325,lon:-2.99,r:1000},auchindoun:{z:"fiddich",km:80,r:1400},dufftown:{z:"fiddich",km:83.5,r:1000},
+ craigellachie:{z:"spey",km:90.5,r:900},rothes:{z:"spey",km:96,r:1100},elgin:{z:"laich",km:112,r:1500},urquhart:{z:"laich",km:122,r:400}};
+for(const s of STOPS) Object.assign(s,TUNE[s.id]||{});
+/* Stories packed close together in a town get wider circles, so none is skipped while another is still playing. */
+for(const id of ["clock","stephen","glenfiddich","forsyths","glengrant","thunderton","rhyniemap","chert"]) STOPS.find(s=>s.id===id).r=1300;
+for(const id of ["standfast","macallan","deilstanes","lhanbryde","coxton"]) STOPS.find(s=>s.id===id).r=1100;
+STOPS.find(s=>s.id==="glenfiddich").r=2600;
+/* Interludes general enough to be used in another part of the route if its own run out. */
+for(const id of ["i_cro_1","i_cro_2","i_cro_4","i_cro_5","i_don_2","i_don_4","i_don_5","i_don_7","i_fid_1","i_fid_2","i_fid_3","i_cab_1","i_cab_2","i_cab_3","i_spe_2","i_lai_2","i_lai_3","i_lai_7"]) INTERLUDES.find(i=>i.id===id).roam=true;
 /* The three ways home, as stop ids in driving order. Drawn on the map as straight dashed guide lines. */
 const ROUTES=[
  ["ballater","gairnshiel","corgarff","lecht","tomintoul","glenlivet","ballindalloch","aberlour","craigellachie","rothes","elgin","urquhart"],
- ["ballater","tullich","vat","glenbuchat","kildrummy","rhynie","huntly","keith","fochabers","urquhart"],
- ["rhynie","cabrach","auchindoun","dufftown","craigellachie"]
+ ["rhynie","huntly","keith","fochabers","urquhart"],
+ STOPS.filter(s=>s.km!=null).sort((a,b)=>a.km-b.km).map(s=>s.id)
 ];
 /* Short lead-ins spoken before a landmark when the GPS knows which side it is on. */
 const LEADS={left:"Coming up on your left.",right:"Coming up on your right.",ahead:"Just ahead of you.",
@@ -276,16 +487,22 @@ function sideOf(heading,brg,d){
   if(Math.abs(rel)>=150) return "behind";
   return rel>0?"right":"left";
 }
-/* The nearest unheard stop, and whether it is close enough to play. */
+/* The next unheard stop. If we are inside the circles of several, the earliest along the route (lowest km) wins,
+   so clustered stories in a town play in driving order. Otherwise it is simply the nearest one. */
 function pickStop(stops,heard,lat,lon){
-  let best=null;
+  let near=null,due=null;
   for(const s of stops){
     if(heard.has(s.id)) continue;
     const d=distM(lat,lon,s.lat,s.lon);
-    if(!best||d<best.d) best={stop:s,d};
+    if(!near||d<near.d) near={stop:s,d};
+    if(d<=s.r){
+      const better=!due||(s.km!=null&&due.stop.km!=null?s.km<due.stop.km:d<due.d);
+      if(better) due={stop:s,d};
+    }
   }
+  const best=due||near;
   if(!best) return null;
-  best.inRange=best.d<=best.stop.r;
+  best.inRange=!!due;
   return best;
 }
 /* What to say for a stop: the text lines, and the matching recorded clip names.
@@ -297,7 +514,35 @@ function buildPlan(stop,heard,leadKey,leads){
   (stop.callbacks||[]).forEach((c,i)=>{if(heard.has(c.if)){lines.push(c.text);clips.push("cb_"+stop.id+"_"+i)}});
   return {lines,clips};
 }
-if(typeof module!=="undefined") module.exports={distM,bearing,sideOf,pickStop,buildPlan};
+/* Parts of the route in driving order. A spare interlude may only be borrowed from a part already behind us. */
+const ZONES=["dee","cromar","don","bogie","cabrach","fiddich","spey","laich"];
+/* Which part of the route we are in: the zone of the nearest stop that has one. */
+function zoneAt(stops,lat,lon){
+  let best=null;
+  for(const s of stops){if(!s.z) continue;const d=distM(lat,lon,s.lat,s.lon);if(!best||d<best.d) best={z:s.z,d}}
+  return best&&best.d<12000?best.z:null;
+}
+/* What to say next, if anything. quietMs is the time since the last story ended; speed is in metres a second, or null if unknown.
+   A place story plays once we are inside its circle and there has been a short pause.
+   Otherwise, after 30 seconds of quiet while moving, an interlude for this part of the route plays,
+   unless a place story is less than 18 seconds ahead. */
+function nextAction(a){
+  const pick=pickStop(a.stops,a.heard,a.lat,a.lon);
+  if(pick&&pick.inRange&&a.quietMs>=9000) return {type:"stop",item:pick.stop,d:pick.d,pick};
+  const moving=a.speed==null||a.speed>4;
+  if(a.quietMs>=30000&&moving){
+    const eta=pick&&a.speed?(pick.d-pick.stop.r)/a.speed:Infinity;
+    if(pick&&pick.inRange) return {type:null,pick};
+    if(eta>18){
+      const z=zoneAt(a.stops,a.lat,a.lon);
+      const free=i=>!a.heard.has(i.id);
+      const it=(z&&a.interludes.find(i=>i.z===z&&free(i)))||a.interludes.find(i=>i.z==="any"&&free(i))||a.interludes.find(i=>i.roam&&free(i)&&ZONES.indexOf(i.z)<ZONES.indexOf(z));
+      if(it&&z) return {type:"interlude",item:it,pick};
+    }
+  }
+  return {type:null,pick};
+}
+if(typeof module!=="undefined") module.exports={distM,bearing,sideOf,pickStop,buildPlan,zoneAt,nextAction};
 </script>
 
 <script>
@@ -316,7 +561,8 @@ for(const g of GROUPS){
   const h=document.createElement("h2");h.textContent=g.title;sec.appendChild(h);
   if(g.sub){const p=document.createElement("p");p.className="sub";p.textContent=g.sub;sec.appendChild(p)}
   const ul=document.createElement("ul");ul.className="stops";
-  for(const s of STOPS.filter(x=>x.g===g.id)){
+  const rows=g.id==="extra"?INTERLUDES:STOPS.filter(x=>x.g===g.id).map((x,i)=>[x,i]).sort((a,b)=>(a[0].km??1e9)-(b[0].km??1e9)||a[1]-b[1]).map(x=>x[0]);
+  for(const s of rows){
     const li=document.createElement("li");
     const b=document.createElement("button");b.type="button";b.className="stop";b.id="stop-"+s.id;
     const nm=document.createElement("span");nm.className="nm";nm.textContent=s.name;
@@ -329,7 +575,7 @@ for(const g of GROUPS){
   sec.appendChild(ul);groupsEl.appendChild(sec);
 }
 function paint(){
-  for(const s of STOPS){
+  for(const s of [...STOPS,...INTERLUDES]){
     const b=$("stop-"+s.id);
     b.classList.toggle("played",heard.has(s.id));
     b.classList.toggle("playing",current===s.id);
@@ -536,16 +782,19 @@ function onFix(pos){
   if(c.heading!=null&&!isNaN(c.heading)&&c.speed>3) heading=c.heading;
   else if(lastFix&&distM(lastFix.lat,lastFix.lon,c.latitude,c.longitude)>40) heading=bearing(lastFix.lat,lastFix.lon,c.latitude,c.longitude);
   if(!lastFix||distM(lastFix.lat,lastFix.lon,c.latitude,c.longitude)>40) lastFix={lat:c.latitude,lon:c.longitude};
-  const pick=pickStop(STOPS,heard,c.latitude,c.longitude);
   if(current) return;
-  if(!pick){$("nowTitle").textContent="Every story heard";$("nowMeta").textContent="";return}
+  const sp=(c.speed!=null&&!isNaN(c.speed)&&c.speed>=0)?c.speed:null;
+  const act=nextAction({stops:STOPS,interludes:INTERLUDES,heard,lat:c.latitude,lon:c.longitude,speed:sp,quietMs:Date.now()-lastEnd});
+  const pick=act.pick;
+  if(act.type==="stop"){
+    const lead=act.item.point?sideOf(heading,bearing(c.latitude,c.longitude,act.item.lat,act.item.lon),act.d):null;
+    play(act.item,lead,true);return;
+  }
+  if(act.type==="interlude"){play(act.item,null,true);return}
+  if(!pick){$("nowTitle").textContent="Every place story heard";$("nowMeta").textContent="";return}
   $("nowTitle").textContent="Next: "+pick.stop.name;
   $("nowMeta").textContent=km(pick.d)+" away. I will start talking as you get close.";
   $("nowText").textContent="";
-  if(pick.inRange&&Date.now()-lastEnd>40000){
-    const lead=pick.stop.point?sideOf(heading,bearing(c.latitude,c.longitude,pick.stop.lat,pick.stop.lon),pick.d):null;
-    play(pick.stop,lead,true);
-  }
 }
 function onGpsError(e){
   $("note").textContent=e&&e.code===1
@@ -576,6 +825,7 @@ $("startBtn").addEventListener("click",async()=>{
 });
 $("voiceSel").addEventListener("change",e=>{voicePref=e.target.value;try{localStorage.setItem(VSTORE,voicePref)}catch(err){}
   play({id:"welcome",name:"Voice test",tease:"This is how I sound",text:["Hello. This is how I sound. If you would rather have someone else tell the stories, choose another voice."]},null)});
+$("tagline").textContent="Your guide for the road home. "+(STOPS.length+INTERLUDES.length)+" stories, with the Rhynie, Cabrach and Dufftown road told as one continuous tale.";
 showVoice();
 paint();
 loadNarration();

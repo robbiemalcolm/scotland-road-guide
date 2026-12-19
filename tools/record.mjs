@@ -18,7 +18,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const data = html.match(/<script id="data">([\s\S]*?)<\/script>/)[1];
 const box = {};
 vm.createContext(box);
-vm.runInContext(data + ";this.STOPS=STOPS;this.WELCOME=WELCOME;this.LEADS=LEADS;", box);
+vm.runInContext(data + ";this.STOPS=STOPS;this.WELCOME=WELCOME;this.LEADS=LEADS;this.INTERLUDES=INTERLUDES;", box);
 
 const wanted = [{ id: "welcome", text: box.WELCOME.text.join("\n\n") }];
 for (const [k, text] of Object.entries(box.LEADS)) wanted.push({ id: "lead_" + k, text });
@@ -26,6 +26,8 @@ for (const s of box.STOPS) {
   wanted.push({ id: s.id, text: s.text.join("\n\n") });
   (s.callbacks || []).forEach((c, i) => wanted.push({ id: `cb_${s.id}_${i}`, text: c.text }));
 }
+
+for (const i of box.INTERLUDES) wanted.push({ id: i.id, text: i.text.join("\n\n") });
 
 fs.mkdirSync("audio", { recursive: true });
 const manifestPath = "audio/manifest.json";
