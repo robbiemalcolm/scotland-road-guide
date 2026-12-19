@@ -73,6 +73,26 @@ header p{margin:6px 0 0;color:var(--soft)}
 </section>
 
 <style>
+#mapSec{display:flex;flex-direction:column;gap:8px}
+#mapSec[hidden]{display:none}
+#map{height:340px;border-radius:14px;border:1px solid var(--line);background:var(--card);z-index:0}
+#mapBar{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#mapNote{margin:0;color:var(--soft);font-size:16px}
+#followBtn{min-height:44px;border-radius:10px;border:2px solid var(--accent);background:transparent;color:var(--accent);padding:6px 14px;font-size:16px}
+#followBtn[hidden]{display:none}
+.pop{font:400 16px/1.35 var(--body);display:flex;flex-direction:column;gap:6px;min-width:150px}
+.pop b{font-size:17px}
+.pop button{min-height:40px;border-radius:8px;border:0;background:var(--accent);color:var(--on-accent);font-size:16px}
+</style>
+<section id="mapSec" hidden aria-label="Map of the stops">
+  <div id="map"></div>
+  <div id="mapBar">
+    <p id="mapNote">Purple dots are stories still to come. Green ones you have heard.</p>
+    <button id="followBtn" type="button" hidden>Centre on us</button>
+  </div>
+</section>
+
+<style>
 .group h2{font-size:21px;margin:8px 0 2px}
 .group .sub{margin:0 0 10px;color:var(--soft);font-size:16px}
 .stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
@@ -220,6 +240,12 @@ const STOPS=[
  "By 1454 only a handful of monks were left, so it was joined to Pluscarden, and the stones were carried off. Nothing remains above the ground.",
  "That is the road home, told. Thank you for your company, the pair of you. Now, put the kettle on."]}
 ];
+/* The three ways home, as stop ids in driving order. Drawn on the map as straight dashed guide lines. */
+const ROUTES=[
+ ["ballater","gairnshiel","corgarff","lecht","tomintoul","glenlivet","ballindalloch","aberlour","craigellachie","rothes","elgin","urquhart"],
+ ["ballater","tullich","vat","glenbuchat","kildrummy","rhynie","huntly","keith","fochabers","urquhart"],
+ ["rhynie","cabrach","auchindoun","dufftown","craigellachie"]
+];
 /* Short lead-ins spoken before a landmark when the GPS knows which side it is on. */
 const LEADS={left:"Coming up on your left.",right:"Coming up on your right.",ahead:"Just ahead of you.",
  behind:"Just behind you now.",beside:"Right beside you.",coming:"Coming up."};
@@ -309,6 +335,60 @@ function paint(){
     b.classList.toggle("playing",current===s.id);
     b.querySelector(".st").textContent=current===s.id?"Playing":heard.has(s.id)?"Heard":"Play";
   }
+  paintMap();
+}
+
+/* ---------- map: only on the page's own web address ---------- */
+let map=null,meMark=null,follow=true,lastPos=null;const stopMarks={};
+const tint=name=>getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+function paintMap(){
+  if(!map) return;
+  const acc=tint("--accent"),done=tint("--done");
+  for(const s of STOPS){
+    const m=stopMarks[s.id];if(!m) continue;
+    const c=heard.has(s.id)?done:acc;
+    m.setStyle({color:"#ffffff",weight:2,fillColor:c,fillOpacity:1,radius:current===s.id?11:8});
+  }
+}
+function initMap(){
+  if(map||!window.L) return;
+  $("mapSec").hidden=false;
+  map=L.map("map",{zoomControl:true});
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{maxZoom:17,crossOrigin:true,
+    attribution:"\u00a9 OpenStreetMap contributors"}).addTo(map);
+  for(const r of ROUTES) L.polyline(r.map(id=>[byId[id].lat,byId[id].lon]),{color:tint("--accent"),weight:2,opacity:0.45,dashArray:"4 7",interactive:false}).addTo(map);
+  for(const s of STOPS){
+    const m=L.circleMarker([s.lat,s.lon],{radius:8}).addTo(map);
+    const box=document.createElement("div");box.className="pop";
+    const b=document.createElement("b");b.textContent=s.name;
+    const t=document.createElement("span");t.textContent=s.tease;
+    const go=document.createElement("button");go.type="button";go.textContent="Play this story";
+    go.addEventListener("click",()=>{map.closePopup();play(s,null,true)});
+    box.append(b,t,go);m.bindPopup(box);
+    stopMarks[s.id]=m;
+  }
+  map.fitBounds(L.latLngBounds(STOPS.map(s=>[s.lat,s.lon])).pad(0.08));
+  map.on("dragstart",()=>{if(meMark){follow=false;$("followBtn").hidden=false}});
+  $("followBtn").addEventListener("click",()=>{follow=true;$("followBtn").hidden=true;if(lastPos) map.setView(lastPos,Math.max(map.getZoom(),12))});
+  paintMap();
+  if(lastPos) showMe(lastPos[0],lastPos[1]);
+}
+function showMe(lat,lon){
+  lastPos=[lat,lon];
+  if(!map) return;
+  if(!meMark){
+    meMark=L.circleMarker(lastPos,{radius:9,color:"#ffffff",weight:3,fillColor:"#1a6fe0",fillOpacity:1,interactive:false}).addTo(map);
+    map.setView(lastPos,12);
+    $("mapNote").textContent="The blue dot is you. Purple dots are stories to come, green ones you have heard.";
+  }else meMark.setLatLng(lastPos);
+  meMark.bringToFront();
+  if(follow) map.panTo(lastPos,{animate:false});
+}
+function loadMap(){
+  if(window.L){try{initMap()}catch(e){$("mapSec").hidden=true} return}
+  const css=document.createElement("link");css.rel="stylesheet";css.href="vendor/leaflet.css";document.head.appendChild(css);
+  const lib=document.createElement("script");lib.src="vendor/leaflet.js";lib.onload=()=>{try{initMap()}catch(e){$("mapSec").hidden=true}};
+  document.head.appendChild(lib);
 }
 
 /* ---------- voice ---------- */
@@ -452,6 +532,7 @@ let heading=null,lastFix=null,driving=false;
 const km=d=>d<950?Math.round(d/50)*50+" m":(d/1000).toFixed(1)+" km";
 function onFix(pos){
   const c=pos.coords;
+  try{showMe(c.latitude,c.longitude)}catch(e){}
   if(c.heading!=null&&!isNaN(c.heading)&&c.speed>3) heading=c.heading;
   else if(lastFix&&distM(lastFix.lat,lastFix.lon,c.latitude,c.longitude)>40) heading=bearing(lastFix.lat,lastFix.lon,c.latitude,c.longitude);
   if(!lastFix||distM(lastFix.lat,lastFix.lon,c.latitude,c.longitude)>40) lastFix={lat:c.latitude,lon:c.longitude};
@@ -499,6 +580,7 @@ showVoice();
 paint();
 loadNarration();
 /* Keeps the page itself available if the phone reloads it with no signal. Not possible inside Claude. */
+if(!framed) loadMap();
 if(!framed&&"serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
 })();
 </script>
