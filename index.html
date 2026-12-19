@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ballater to Urquhart road guide</title>
+<meta name="claude:search" content="An audio road guide for the drive from Ballater on Deeside to Urquhart in Moray. It holds 23 short spoken stories about castles, bridges, villages and legends on three routes: the Lecht and Speyside, Strathdon and Huntly, and the Cabrach and Dufftown. A passenger taps a stop to hear its story, or the page plays each one by GPS as the car approaches. A storytelling tour guide for a car journey.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Fraunces:opsz,wght@9..144,600&display=swap" rel="stylesheet">
+<style>
+/* Plan: one column for a phone on a dashboard. Big targets, very legible body face,
+   mist-and-heather palette. Status card first, then stops in driving order. */
+:root{
+  --bg:#eaeeed; --card:#f8faf9; --ink:#1c2729; --soft:#55656a; --line:#cdd6d4;
+  --accent:#6a3d7c; --on-accent:#ffffff; --done:#2f6b52;
+  --display:"Fraunces",Georgia,"Times New Roman",serif;
+  --body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121a1b; --card:#1b2627; --ink:#e6ecea; --soft:#9fb0ae; --line:#2f3d3e;
+  --accent:#cfa3de; --on-accent:#1c1220; --done:#7fc6a4; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121a1b; --card:#1b2627; --ink:#e6ecea; --soft:#9fb0ae; --line:#2f3d3e;
+  --accent:#cfa3de; --on-accent:#1c1220; --done:#7fc6a4; color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 18px/1.5 var(--body)}
+main{max-width:640px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:20px}
+h1,h2{font-family:var(--display);font-weight:600;text-wrap:balance;margin:0}
+button{font:700 18px/1.2 var(--body);cursor:pointer}
+button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<style>
+header h1{font-size:30px;line-height:1.15}
+header p{margin:6px 0 0;color:var(--soft)}
+</style>
+<header>
+  <h1>Ballater to Urquhart</h1>
+  <p>Your guide for the road home. 23 stories across three routes.</p>
+</header>
+
+<style>
+#now{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px}
+#nowTitle{font-size:24px;line-height:1.2}
+#nowMeta{color:var(--soft);margin:0}
+#nowText{margin:0;font-size:19px;max-width:60ch}
+#nowText p{margin:0 0 10px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.big{flex:1 1 150px;min-height:56px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);padding:10px 16px}
+.big.ghost{background:transparent;color:var(--accent)}
+.big[hidden]{display:none}
+#note{margin:0;color:var(--soft);font-size:16px}
+</style>
+<section id="now" aria-live="polite">
+  <h2 id="nowTitle">Ready when you are</h2>
+  <p id="nowMeta">Passenger works the phone. Driver keeps eyes on the road.</p>
+  <div id="nowText"></div>
+  <div class="row">
+    <button class="big" id="startBtn" type="button">Play the welcome</button>
+    <button class="big ghost" id="stopBtn" type="button" hidden>Stop talking</button>
+  </div>
+  <p id="note"></p>
+</section>
+
+<style>
+.group h2{font-size:21px;margin:8px 0 2px}
+.group .sub{margin:0 0 10px;color:var(--soft);font-size:16px}
+.stops{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.stop{width:100%;text-align:left;display:grid;grid-template-columns:1fr auto;gap:2px 12px;align-items:center;
+  background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-height:60px}
+.stop .nm{font-weight:700}
+.stop .tz{grid-column:1;font-weight:400;font-size:16px;color:var(--soft)}
+.stop .st{grid-row:1 / span 2;grid-column:2;font-size:15px;font-weight:700;color:var(--accent);white-space:nowrap}
+.stop.played .st{color:var(--done)}
+.stop.playing{border-color:var(--accent);box-shadow:inset 4px 0 0 var(--accent)}
+#resetBtn{align-self:flex-start;background:none;border:0;color:var(--soft);text-decoration:underline;font-weight:400;font-size:16px;padding:8px 0}
+</style>
+<div id="groups"></div>
+<button id="resetBtn" type="button">Mark all stories as unheard</button>
+
+</main>
+
+<script id="data">
+const GROUPS=[
+ {id:"start",title:"Setting off",sub:"All routes"},
+ {id:"lecht",title:"The Lecht and Speyside",sub:"A939 by Corgarff and Tomintoul, then Glenlivet and the A95"},
+ {id:"don",title:"Deeside, Strathdon and Rhynie",sub:"A93 and A97 by Kildrummy"},
+ {id:"huntly",title:"Huntly, Keith and Fochabers",sub:"A96 from Huntly"},
+ {id:"cabrach",title:"The Cabrach and Dufftown",sub:"A941 from Rhynie"},
+ {id:"spey",title:"Down the Spey to Elgin",sub:"Craigellachie, Rothes and the A941"},
+ {id:"home",title:"Home",sub:""}
+];
+/* lat/lon are approximate; r is the trigger distance in metres. point:true means a landmark you can see,
+   so the GPS lead-in says which side of the road it is on. */
+const STOPS=[
+{id:"ballater",g:"start",name:"Ballater",tease:"A village founded on a cure",lat:57.0486,lon:-3.0403,r:1500,
+ text:["We're leaving Ballater, and the village owes its existence to a sore neck. Around 1760 an old woman with scrofula, a nasty swelling of the glands, bathed in a boggy spring at Pannanich across the river and came away cured. Word spread, the laird built an inn for the crowds, and a spa village grew up on the empty moor on this side of the Dee.",
+ "A century later the railway arrived, and here it stopped for good. The story goes that Queen Victoria would not have trains rattling on past Balmoral. So kings, prime ministers and the last Tsar of Russia all stepped down at Ballater station and finished the journey by carriage."]},
+
+{id:"gairnshiel",g:"lecht",name:"Gairnshiel Bridge",tease:"The soldiers' humpback bridge",lat:57.0942,lon:-3.1660,r:1200,point:true,
+ text:["The steep old humpback bridge here is Gairnshiel, built by the army around 1750. After Culloden the government drove a military road through these hills, from Blairgowrie all the way to Fort George, so that redcoats could reach any glen that gave trouble. You are driving on it now.",
+ "The bridge was made for marching men and pack horses, and for two and a half centuries buses and lorries got stuck on its hump. In 2023 the King opened the new bridge alongside, and the old one retired at last, to walkers and bicycles."]},
+
+{id:"corgarff",g:"lecht",name:"Corgarff Castle",tease:"A burning, a ballad and the redcoats",lat:57.1629,lon:-3.2342,r:2000,point:true,
+ text:["The white tower inside the star-shaped wall is Corgarff Castle, and it has a dark tale. In November 1571 the laird was away. His wife Margaret was at home with her children and servants when the Gordons of Auchindoun rode up and demanded the castle. She refused. One version says she shot one of them through the knee.",
+ "They piled fuel against the walls and burned the castle with everyone in it, some two dozen souls. An old ballad, Edom o' Gordon, tells the story, though scholars still argue over which castle it really belongs to.",
+ "Two centuries later the redcoats moved in, built that star-shaped wall, and stayed until 1831. By the end they were not hunting Jacobites at all. They were hunting whisky smugglers."]},
+
+{id:"lecht",g:"lecht",name:"The Lecht",tease:"The road that closes first",lat:57.2283,lon:-3.2636,r:2500,
+ text:["This is the Lecht, over two thousand feet up, and usually the first road in Scotland to close for snow. When you hear its name on the radio, winter has arrived.",
+ "Soldiers built this road in 1754, and at the Well of the Lecht they left a carved stone to say so: five companies of the 33rd Regiment made the road from here to the Spey.",
+ "A short walk up the side glen stands a lonely stone building, the old Lecht mine. In the 1730s iron ore was dug here and carried by pony over the hills to be smelted on Speyside. A century later it was the biggest manganese mine in Scotland. Hard to picture now, with only the grouse for company."]},
+
+{id:"tomintoul",g:"lecht",name:"Tomintoul",tease:"The laird who wasn't",lat:57.2520,lon:-3.3780,r:1500,
+ text:["Tomintoul, the highest village in the Highlands, laid out by the Duke of Gordon in 1775 along the soldiers' road. Queen Victoria drove through in 1860 and was not kind. She thought it the most tumble-down, poor-looking place she had ever seen.",
+ "Its strangest chapter came in the late 1980s, when a quiet gentleman calling himself Lord Williams began buying up the hotel, the pub and half the square, and doing them up handsomely. The village took to him.",
+ "He was in fact an accountant at Scotland Yard, and the money, about five million pounds, came out of a secret police fund. It was the bank here in Tomintoul that grew suspicious and raised the alarm. He went to prison in 1995. Plenty of folk here will still tell you he did the place a power of good."]},
+
+{id:"glenlivet",g:"lecht",name:"Glenlivet",tease:"The smuggler who went straight",lat:57.3434,lon:-3.3378,r:2500,
+ text:["This is Glenlivet. In the early 1800s there were said to be two hundred illegal stills in this glen, and the whisky was so good that King George the Fourth asked for it by name, though it was against the law to make it.",
+ "In 1824 a farmer here, George Smith, did the unthinkable and took out a licence. His neighbours, smugglers to a man, threatened to burn the distillery with him inside. The Laird of Aberlour gave him a pair of pistols, and he carried them in his belt for years.",
+ "And long before the whisky, in 1594, the Catholic Earl of Huntly beat a royal army five times the size of his own on these braes."]},
+
+{id:"ballindalloch",g:"lecht",name:"Ballindalloch Castle",tease:"The voice in the wind",lat:57.4118,lon:-3.3693,r:2000,point:true,
+ text:["Down by the river is Ballindalloch Castle, the Pearl of the North, home to the same family since 1546. The legend is about why it sits so low.",
+ "The laird began building on the high ground, a far better place to defend. But each morning the day's work lay thrown down. So he kept watch one night. A great wind came off Ben Rinnes, flattened the walls, tossed the laird into a holly bush, and a voice roared at him to build on the cow haugh, the cattle meadow by the river.",
+ "He did as he was told, and there it has stood ever since. Cattle suit the place. The Aberdeen Angus herd here is the oldest in the world."]},
+
+{id:"aberlour",g:"lecht",name:"Aberlour",tease:"Holy water and shortbread",lat:57.4700,lon:-3.2250,r:1500,
+ text:["Aberlour. Properly, Charlestown of Aberlour, laid out by the laird Charles Grant in 1812.",
+ "Long before that, Saint Drostan is said to have baptised his converts at a well here. The well now sits in the grounds of the distillery, so it is holy water in and whisky out.",
+ "And in 1898 a young baker called Joseph Walker opened a shop in the village with a shortbread recipe. His family are still baking it here, and you will find the tartan tins in airports from Tokyo to Texas."],
+ callbacks:[{if:"glenlivet",text:"George Smith's pistols, by the way, came from the laird of this very place."}]},
+
+{id:"tullich",g:"don",name:"Tullich Kirk",tease:"The reel danced in the cold",lat:57.0617,lon:-3.0086,r:1200,point:true,
+ text:["The ruined kirk by the road is Tullich. One bitter Sunday around 1690, they say, the minister looked out at the snow and stayed by his fire. His congregation waited in the freezing kirk, stamping their feet. Someone produced a fiddle, someone else a bottle, and the stamping became a dance, wilder and wilder. That was the Reel of Tullich, and it is still played today.",
+ "The legend adds that the minister cursed them all, and that the dancers were dead within the year. That part I would take with a dram.",
+ "What is certain is that Tullich is far older than the reel. Saint Nathalan is said to have founded a church here in the seventh century, and Pictish carved stones are still kept in the kirkyard."]},
+
+{id:"vat",g:"don",name:"Burn o' Vat and Culblean",tease:"An outlaw's cave and a battle",lat:57.0836,lon:-2.9417,r:2500,
+ text:["In the woods near here is the Burn o' Vat, a great stone cauldron scoured out by meltwater at the end of the Ice Age, big enough to hold a congregation.",
+ "Local legend says Rob Roy hid in the cave behind its waterfall. He almost certainly did not. This was never his country. The man who used it was a MacGregor of a rougher sort, a cattle thief called Gilderoy, who plagued Deeside until they hanged him in Edinburgh in 1636.",
+ "The hill above saw something bigger. On Saint Andrew's Day 1335, Sir Andrew Murray caught an army loyal to England on Culblean and broke it. Historians count that the turning point of the second War of Independence."]},
+
+{id:"glenbuchat",g:"don",name:"Glenbuchat Castle",tease:"The laird who gave a king nightmares",lat:57.2206,lon:-3.0019,r:2000,point:true,
+ text:["The roofless tower is Glenbuchat Castle, pronounced Glenbucket, built in 1590 by a Gordon for his new bride.",
+ "Its most famous laird was John Gordon, Old Glenbucket. He came out for the Stuarts in 1715, and again in 1745, by which time he was past seventy. It is said that King George the Second had nightmares about him, and would wake shouting, in his thick German accent, that the great Glenbucket was coming.",
+ "After Culloden the old man slipped away over the hills, reached Norway, and died in France. They never caught him."]},
+
+{id:"kildrummy",g:"don",name:"Kildrummy Castle",tease:"The blacksmith's reward",lat:57.2350,lon:-2.9050,r:2500,point:true,
+ text:["Kildrummy Castle was once the noblest castle in the north. In 1306 Robert the Bruce, newly crowned and already beaten in battle, sent his queen and his daughter here for safety with his brother Neil. The women fled north just in time.",
+ "Neil held the walls against the Prince of Wales until the castle blacksmith, Osbourne, was promised all the gold he could carry, and set fire to the stores. The castle fell and Neil Bruce was executed.",
+ "And the blacksmith? The legend says the English paid him in full, by pouring the gold molten down his throat.",
+ "Four centuries on, the Earl of Mar plotted the Jacobite rising of 1715 within these walls."],
+ callbacks:[{if:"vat",text:"Remember Sir Andrew Murray, who won at Culblean? He was racing to lift a siege of this very castle, where his wife, Bruce's sister Christian, was holding out."},
+            {if:"glenbuchat",text:"And it is said that stone from these ruins went into the building of Glenbuchat."}]},
+
+{id:"rhynie",g:"don",name:"Rhynie and Tap o' Noth",tease:"A hilltop town of the Picts",lat:57.3320,lon:-2.8350,r:2500,
+ text:["This quiet village is Rhynie, and fifteen hundred years ago it may have been a seat of Pictish kings. In 1978 a farmer's plough turned up a slab carved with a fierce bearded man carrying an axe over his shoulder. They call him the Rhynie Man. Digging since has found pieces of wine jars from the Mediterranean, so somebody here was living well.",
+ "Now look for the big hill with the flat top. That is Tap o' Noth. The fort on its summit has stone walls that were burned so hot they fused like glass.",
+ "And in 2020, archaeologists from Aberdeen counted the traces of about eight hundred huts on its slopes. Perhaps four thousand people lived up there, which makes it one of the largest ancient settlements ever found in Scotland."]},
+
+{id:"huntly",g:"huntly",name:"Huntly",tease:"The Cock o' the North",lat:57.4547,lon:-2.7810,r:2000,
+ text:["Huntly, home of the Gordons, whose chief carries the title Cock o' the North. For centuries they ran this corner of Scotland much as they pleased. Their castle by the river has the grandest front door in the country, a tower of carved heraldry climbing from the doorstep to the roof.",
+ "They were Catholic, proud, and often in trouble. In 1594 the Earl beat a royal army at Glenlivet, and King James the Sixth came north in a temper and blew up part of this castle with gunpowder. The Earl was forgiven, as Gordons generally were, and rebuilt it finer than before.",
+ "Long before them, Robert the Bruce lay gravely ill near here over the winter of 1307, and recovered to win his kingdom."]},
+
+{id:"keith",g:"huntly",name:"Keith",tease:"A bridge, a dram and a saint",lat:57.5430,lon:-2.9540,r:1800,
+ text:["Keith. Three things. First, the Auld Brig, a little packhorse bridge of 1609, still standing over the Isla. Second, Strathisla, making whisky since 1786, which gives it a fair claim to be the oldest working distillery in the Highlands.",
+ "And third, a saint. John Ogilvie was born near here in 1579, the son of a Protestant laird. He became a Jesuit priest abroad, slipped back into Scotland in disguise, and said Mass in secret.",
+ "He was caught, and kept awake for eight days and nights to make him name names, which he never did. They hanged him in Glasgow in 1615. In 1976 he was made a saint, the only Scottish one since the Reformation."]},
+
+{id:"fochabers",g:"huntly",name:"Fochabers and the Spey",tease:"The village that spoiled the view",lat:57.6140,lon:-3.0970,r:1800,
+ text:["Fochabers, a village that was moved because it spoiled the view. The old Fochabers sat right up against Gordon Castle, and in 1776 the Duke of Gordon had had enough of his neighbours. He laid out this tidy new village a polite distance away and shifted everyone into it.",
+ "A century later one of the castle gardeners, George Baxter, borrowed a hundred pounds and opened a grocer's shop here, with his wife Margaret making jam in the back. That became Baxters, of the soup.",
+ "The river you cross is the Spey, the fastest in Scotland. In the great flood of 1829, the Muckle Spate, it tore away part of the bridge here."]},
+
+{id:"cabrach",g:"cabrach",name:"The Cabrach",tease:"Smugglers' country, emptied",lat:57.3400,lon:-3.0100,r:3000,
+ text:["This high, empty country is the Cabrach. Two hundred years ago these hills were thick with illicit whisky stills, and the farmers were some of the best smugglers in Scotland, running ponies over the hill tracks by night, a step ahead of the excisemen.",
+ "Then came the Great War. The story told is that the Cabrach sent its young men and too few came home, that the farms were given up one after another, and that the ruined steadings along this road are the biggest war memorial in Europe.",
+ "Historians will tell you the emptying was slower and more tangled than that. But the name has stuck, and on a grey day up here you can see why."]},
+
+{id:"auchindoun",g:"cabrach",name:"Auchindoun Castle",tease:"Fire answered with fire",lat:57.4219,lon:-3.0906,r:2000,point:true,
+ text:["The gaunt ruin on the hill is Auchindoun Castle. In 1571 a party of Gordons rode out from here, over the hills to Corgarff on the Don, and burned that castle with the laird's wife, her children and her servants inside. An old ballad, Edom o' Gordon, remembers it.",
+ "Twenty years on, Auchindoun had a fire of its own. The Gordons had killed the Bonnie Earl of Moray, and his friends the Mackintoshes came for revenge. The song says Willie Mackintosh burned Auchindoun an hour before the dawn, and lost his head for it.",
+ "The historians are not sure the ballad has its facts straight. But burned it was."]},
+
+{id:"dufftown",g:"cabrach",name:"Dufftown",tease:"Seven stills and a red rose",lat:57.4450,lon:-3.1280,r:1800,
+ text:["Dufftown. Rome was built on seven hills, they say, and Dufftown stands on seven stills. The Earl of Fife founded it in 1817, and whisky took over from there. Glenfiddich is here, still owned by the family whose founder built it with his own sons and daughters in 1887.",
+ "Behind the distilleries stands Balvenie Castle, where Mary Queen of Scots once stayed, and which, it is said, was held for the rent of a single red rose a year.",
+ "Down by the burn is Mortlach kirk, one of the oldest Christian sites in Scotland. Tradition says King Malcolm the Second beat the Danes here in 1010 and, in thanks, made the church three spear lengths longer."]},
+
+{id:"craigellachie",g:"spey",name:"Craigellachie Bridge",tease:"Telford against the Spey",lat:57.4914,lon:-3.1947,r:1500,point:true,
+ text:["Look for a slender iron bridge with little castle towers, just off the main road. That is Thomas Telford's Craigellachie Bridge, finished in 1814. The ironwork was cast in Wales, shipped round the coast to the mouth of the Spey, and hauled up here by horse and cart.",
+ "Telford made it one high arch because he respected this river. Fifteen years later came the Muckle Spate of 1829, the worst flood this country remembers. It took bridges, mills and whole farms from here to the sea.",
+ "Telford's bridge held, and it went on carrying traffic into the 1970s."]},
+
+{id:"rothes",g:"spey",name:"Rothes",tease:"Black trees and a vanished castle",lat:57.5270,lon:-3.2080,r:1500,
+ text:["Rothes. Notice the trees and walls near the whisky warehouses. They are black. That is a fungus that feeds on the vapour escaping from the casks, what the distillers call the angels' share. The angels here are well looked after.",
+ "Above the town is a stump of wall, all that is left of the castle of the Leslies. Edward the First of England is said to have slept there in 1296, on his way to hammer the Scots.",
+ "In 1662 the townsfolk pulled it down themselves. They were tired of thieves using it as a den, and they built their houses from the stones."]},
+
+{id:"elgin",g:"spey",name:"Elgin",tease:"The Wolf, the Devil and Macbeth",lat:57.6480,lon:-3.3150,r:2200,
+ text:["Elgin, and nearly home. Its cathedral was called the Lantern of the North. In 1390 the King's own brother, Alexander Stewart, the Wolf of Badenoch, fell out with the Bishop, who had excommunicated him for abandoning his wife. The Wolf rode down from the hills with his wild men and burned the cathedral, and a good part of the town with it.",
+ "Legend gives him a fitting end. A tall stranger in black called one night for a game of chess. There was thunder until dawn, and in the morning the Wolf was dead.",
+ "One more. Just outside the town, at Pitgaveny, the real Macbeth killed King Duncan in battle in 1040. No dagger, no bedchamber. Shakespeare tidied it up."]},
+
+{id:"urquhart",g:"home",name:"Urquhart",tease:"The priory nobody sees",lat:57.6530,lon:-3.2000,r:900,
+ text:["And here we are. Urquhart. You know it better than I do, but did you know there was a priory here? King David the First founded it around 1136, for Benedictine monks from Dunfermline, and it stood for three hundred years.",
+ "By 1454 only a handful of monks were left, so it was joined to Pluscarden, and the stones were carried off. Nothing remains above the ground.",
+ "That is the road home, told. Thank you for your company, the pair of you. Now, put the kettle on."]}
+];
+const WELCOME={id:"welcome",name:"Welcome",text:[
+ "Right then, you two. Belts on, flask within reach? I am your guide for the road home to Urquhart.",
+ "I will keep quiet when there is nothing worth saying. When we pass something with a story in it, I will tell you. Some of it is history, and some of it is what folk have always said, and I will try to be straight about which is which. Off we go."]};
+</script>
+
+<script id="logic">
+/* Pure functions: no DOM, so they can be tested on their own. */
+const RAD=Math.PI/180;
+function distM(aLat,aLon,bLat,bLon){
+  const dLat=(bLat-aLat)*RAD,dLon=(bLon-aLon)*RAD;
+  const s=Math.sin(dLat/2)**2+Math.cos(aLat*RAD)*Math.cos(bLat*RAD)*Math.sin(dLon/2)**2;
+  return 6371000*2*Math.asin(Math.sqrt(s));
+}
+function bearing(aLat,aLon,bLat,bLon){
+  const y=Math.sin((bLon-aLon)*RAD)*Math.cos(bLat*RAD);
+  const x=Math.cos(aLat*RAD)*Math.sin(bLat*RAD)-Math.sin(aLat*RAD)*Math.cos(bLat*RAD)*Math.cos((bLon-aLon)*RAD);
+  return (Math.atan2(y,x)/RAD+360)%360;
+}
+/* Which side of the car a landmark is on. heading may be null when we do not know it yet. */
+function sidePhrase(heading,brg,d){
+  if(heading==null) return "Coming up";
+  if(d<350) return "Right beside you";
+  const rel=((brg-heading+540)%360)-180;
+  if(Math.abs(rel)<=25) return "Just ahead";
+  if(Math.abs(rel)>=150) return "Just behind you";
+  return rel>0?"Coming up on your right":"Coming up on your left";
+}
+/* The nearest unheard stop, and whether it is close enough to play. */
+function pickStop(stops,heard,lat,lon){
+  let best=null;
+  for(const s of stops){
+    if(heard.has(s.id)) continue;
+    const d=distM(lat,lon,s.lat,s.lon);
+    if(!best||d<best.d) best={stop:s,d};
+  }
+  if(!best) return null;
+  best.inRange=best.d<=best.stop.r;
+  return best;
+}
+/* The paragraphs to speak: optional lead-in, the story, then any callbacks to stops already heard. */
+function buildLines(stop,heard,lead){
+  const out=[];
+  if(lead) out.push(lead+", "+stop.name+".");
+  out.push(...stop.text);
+  for(const c of stop.callbacks||[]) if(heard.has(c.if)) out.push(c.text);
+  return out;
+}
+if(typeof module!=="undefined") module.exports={distM,bearing,sidePhrase,pickStop,buildLines};
+</script>
+
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const STORE="roadguide.heard.v1";
+let heard=new Set();
+try{heard=new Set(JSON.parse(localStorage.getItem(STORE)||"[]"))}catch(e){}
+const saveHeard=()=>{try{localStorage.setItem(STORE,JSON.stringify([...heard]))}catch(e){}};
+
+/* ---------- list ---------- */
+const byId={};STOPS.forEach(s=>byId[s.id]=s);
+const groupsEl=$("groups");
+for(const g of GROUPS){
+  const sec=document.createElement("section");sec.className="group";
+  const h=document.createElement("h2");h.textContent=g.title;sec.appendChild(h);
+  if(g.sub){const p=document.createElement("p");p.className="sub";p.textContent=g.sub;sec.appendChild(p)}
+  const ul=document.createElement("ul");ul.className="stops";
+  for(const s of STOPS.filter(x=>x.g===g.id)){
+    const li=document.createElement("li");
+    const b=document.createElement("button");b.type="button";b.className="stop";b.id="stop-"+s.id;
+    const nm=document.createElement("span");nm.className="nm";nm.textContent=s.name;
+    const tz=document.createElement("span");tz.className="tz";tz.textContent=s.tease;
+    const st=document.createElement("span");st.className="st";
+    b.append(nm,st,tz);
+    b.addEventListener("click",()=>play(s,null));
+    li.appendChild(b);ul.appendChild(li);
+  }
+  sec.appendChild(ul);groupsEl.appendChild(sec);
+}
+function paint(){
+  for(const s of STOPS){
+    const b=$("stop-"+s.id);
+    b.classList.toggle("played",heard.has(s.id));
+    b.classList.toggle("playing",current===s.id);
+    b.querySelector(".st").textContent=current===s.id?"Playing":heard.has(s.id)?"Heard":"Play";
+  }
+}
+
+/* ---------- voice ---------- */
+let ttsCap=null,current=null,turn=0,lastEnd=0,keep=[];
+try{window.claude&&window.claude.use&&window.claude.use("tts").then(t=>{ttsCap=t}).catch(()=>{})}catch(e){}
+const synth=("speechSynthesis" in window)?window.speechSynthesis:null;
+function pickVoice(){
+  if(!synth) return null;
+  const v=synth.getVoices();
+  return v.find(x=>/fiona/i.test(x.name))||v.find(x=>/en[-_]GB/i.test(x.lang)&&/enhanced|premium/i.test(x.name))
+       ||v.find(x=>/en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null;
+}
+if(synth){try{synth.getVoices();synth.addEventListener&&synth.addEventListener("voiceschanged",()=>{})}catch(e){}}
+function synthSay(lines,my){
+  return new Promise(resolve=>{
+    const parts=lines.flatMap(l=>l.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[l]).map(x=>x.trim()).filter(Boolean);
+    const voice=pickVoice();let i=0;keep=[];
+    const next=()=>{
+      if(my!==turn||i>=parts.length) return resolve();
+      const u=new SpeechSynthesisUtterance(parts[i++]);
+      if(voice){u.voice=voice;u.lang=voice.lang}else u.lang="en-GB";
+      u.rate=0.95;u.onend=next;u.onerror=()=>resolve();
+      keep.push(u);synth.speak(u);
+    };
+    next();
+  });
+}
+async function say(lines,my){
+  if(ttsCap){
+    try{await ttsCap.speak(lines.map(text=>({text,voice:"buttery",language:"en"})));return "ok"}
+    catch(e){if(my!==turn) return "stopped"}
+  }
+  if(synth){try{synth.cancel()}catch(e){} await synthSay(lines,my);return "ok"}
+  return "silent";
+}
+function hush(){
+  turn++;
+  try{ttsCap&&ttsCap.stop()}catch(e){}
+  try{synth&&synth.cancel()}catch(e){}
+}
+async function play(stop,lead){
+  hush();const my=turn;
+  const lines=buildLines(stop,heard,lead);
+  current=stop.id;
+  $("nowTitle").textContent=stop.name;
+  $("nowMeta").textContent=stop.tease||"Before you set off";
+  const box=$("nowText");box.textContent="";
+  for(const l of lines){const p=document.createElement("p");p.textContent=l;box.appendChild(p)}
+  $("stopBtn").hidden=false;paint();
+  if(!lead) $("now").scrollIntoView({block:"start",behavior:"smooth"});
+  const how=await say(lines,my);
+  if(my!==turn) return;
+  if(how==="silent") $("note").textContent="This phone has no voice available here, so the story is on screen to read aloud.";
+  if(stop.id!=="welcome"){heard.add(stop.id);saveHeard()}
+  current=null;lastEnd=Date.now();$("stopBtn").hidden=true;paint();
+}
+$("stopBtn").addEventListener("click",()=>{hush();current=null;lastEnd=Date.now();$("stopBtn").hidden=true;paint()});
+$("resetBtn").addEventListener("click",()=>{heard=new Set();saveHeard();paint()});
+
+/* ---------- GPS: only when the page is opened on its own web address ---------- */
+let framed=true;try{framed=window.self!==window.top}catch(e){framed=true}
+const canGps=!framed&&("geolocation" in navigator)&&window.isSecureContext;
+let heading=null,lastFix=null,driving=false;
+const km=d=>d<950?Math.round(d/50)*50+" m":(d/1000).toFixed(1)+" km";
+function onFix(pos){
+  const c=pos.coords;
+  if(c.heading!=null&&!isNaN(c.heading)&&c.speed>3) heading=c.heading;
+  else if(lastFix&&distM(lastFix.lat,lastFix.lon,c.latitude,c.longitude)>40) heading=bearing(lastFix.lat,lastFix.lon,c.latitude,c.longitude);
+  if(!lastFix||distM(lastFix.lat,lastFix.lon,c.latitude,c.longitude)>40) lastFix={lat:c.latitude,lon:c.longitude};
+  const pick=pickStop(STOPS,heard,c.latitude,c.longitude);
+  if(current) return;
+  if(!pick){$("nowTitle").textContent="Every story heard";$("nowMeta").textContent="";return}
+  $("nowTitle").textContent="Next: "+pick.stop.name;
+  $("nowMeta").textContent=km(pick.d)+" away. I will start talking as you get close.";
+  $("nowText").textContent="";
+  if(pick.inRange&&Date.now()-lastEnd>40000){
+    const lead=pick.stop.point?sidePhrase(heading,bearing(c.latitude,c.longitude,pick.stop.lat,pick.stop.lon),pick.d):null;
+    play(pick.stop,lead||"Here we are");
+  }
+}
+function onGpsError(e){
+  $("note").textContent=e&&e.code===1
+    ?"Location is switched off for this page. Allow it in Settings, Safari, Location, then reload. You can still tap any stop."
+    :"No GPS fix yet. Keep the phone near the windscreen. You can still tap any stop.";
+}
+async function startDrive(){
+  if(driving) return;driving=true;
+  try{if(navigator.wakeLock){await navigator.wakeLock.request("screen");
+    document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")navigator.wakeLock.request("screen").catch(()=>{})})}}catch(e){}
+  navigator.geolocation.watchPosition(onFix,onGpsError,{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+  $("note").textContent="GPS guide running. Keep this page open with the screen on, and the phone plugged in.";
+}
+$("startBtn").textContent=canGps?"Start the drive":"Play the welcome";
+$("note").textContent=canGps
+  ?"Tap Start once before you pull away. Stories then play by themselves as you approach each place."
+  :"Tap any stop below as you approach it. Stories you have heard are ticked off.";
+$("startBtn").addEventListener("click",async()=>{
+  $("startBtn").hidden=true;
+  if(canGps) startDrive();
+  await play(WELCOME,null);
+});
+paint();
+})();
+</script>
+</body>
+</html>
