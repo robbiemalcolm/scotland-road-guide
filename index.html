@@ -220,6 +220,9 @@ const STOPS=[
  "By 1454 only a handful of monks were left, so it was joined to Pluscarden, and the stones were carried off. Nothing remains above the ground.",
  "That is the road home, told. Thank you for your company, the pair of you. Now, put the kettle on."]}
 ];
+/* Short lead-ins spoken before a landmark when the GPS knows which side it is on. */
+const LEADS={left:"Coming up on your left.",right:"Coming up on your right.",ahead:"Just ahead of you.",
+ behind:"Just behind you now.",beside:"Right beside you.",coming:"Coming up."};
 const WELCOME={id:"welcome",name:"Welcome",text:[
  "Right then, you two. Belts on, flask within reach? I am your guide for the road home to Urquhart.",
  "I will keep quiet when there is nothing worth saying. When we pass something with a story in it, I will tell you. Some of it is history, and some of it is what folk have always said, and I will try to be straight about which is which. Off we go."]};
@@ -238,14 +241,14 @@ function bearing(aLat,aLon,bLat,bLon){
   const x=Math.cos(aLat*RAD)*Math.sin(bLat*RAD)-Math.sin(aLat*RAD)*Math.cos(bLat*RAD)*Math.cos((bLon-aLon)*RAD);
   return (Math.atan2(y,x)/RAD+360)%360;
 }
-/* Which side of the car a landmark is on. heading may be null when we do not know it yet. */
-function sidePhrase(heading,brg,d){
-  if(heading==null) return "Coming up";
-  if(d<350) return "Right beside you";
+/* Which side of the car a landmark is on, as a key into LEADS. heading may be null when we do not know it yet. */
+function sideOf(heading,brg,d){
+  if(heading==null) return "coming";
+  if(d<350) return "beside";
   const rel=((brg-heading+540)%360)-180;
-  if(Math.abs(rel)<=25) return "Just ahead";
-  if(Math.abs(rel)>=150) return "Just behind you";
-  return rel>0?"Coming up on your right":"Coming up on your left";
+  if(Math.abs(rel)<=25) return "ahead";
+  if(Math.abs(rel)>=150) return "behind";
+  return rel>0?"right":"left";
 }
 /* The nearest unheard stop, and whether it is close enough to play. */
 function pickStop(stops,heard,lat,lon){
@@ -259,15 +262,16 @@ function pickStop(stops,heard,lat,lon){
   best.inRange=best.d<=best.stop.r;
   return best;
 }
-/* The paragraphs to speak: optional lead-in, the story, then any callbacks to stops already heard. */
-function buildLines(stop,heard,lead){
-  const out=[];
-  if(lead) out.push(lead+", "+stop.name+".");
-  out.push(...stop.text);
-  for(const c of stop.callbacks||[]) if(heard.has(c.if)) out.push(c.text);
-  return out;
+/* What to say for a stop: the text lines, and the matching recorded clip names.
+   Optional lead-in, then the story, then any callbacks to stops already heard. */
+function buildPlan(stop,heard,leadKey,leads){
+  const lines=[],clips=[];
+  if(leadKey&&leads&&leads[leadKey]){lines.push(leads[leadKey]);clips.push("lead_"+leadKey)}
+  lines.push(...stop.text);clips.push(stop.id);
+  (stop.callbacks||[]).forEach((c,i)=>{if(heard.has(c.if)){lines.push(c.text);clips.push("cb_"+stop.id+"_"+i)}});
+  return {lines,clips};
 }
-if(typeof module!=="undefined") module.exports={distM,bearing,sidePhrase,pickStop,buildLines};
+if(typeof module!=="undefined") module.exports={distM,bearing,sideOf,pickStop,buildPlan};
 </script>
 
 <script>
@@ -323,6 +327,12 @@ function pickVoice(){
        ||v.find(x=>/en[-_]GB/i.test(x.lang)&&/enhanced|premium/i.test(x.name))||null;
 }
 function showVoice(){
+  if(manifest){
+    const n=clips.size,m=Object.keys(manifest).length;
+    $("voice").textContent=n<m?"Narration: downloading "+n+" of "+m+" recordings. Wait for all of them before you lose signal."
+                              :"Narration: all "+m+" recordings downloaded. They will play without signal.";
+    $("voiceRow").hidden=true;return;
+  }
   const usePhone=!ttsCap&&!!synth;
   $("voice").textContent=ttsCap?"Voice: Claude":synth?"":"Voice: none here. Stories show on screen.";
   $("voiceRow").hidden=!usePhone;
@@ -337,6 +347,38 @@ function showVoice(){
 }
 try{if(window.claude&&window.claude.use) ttsReady=window.claude.use("tts").then(t=>{ttsCap=t;showVoice();return t}).catch(()=>null)}catch(e){}
 if(synth){try{synth.getVoices();synth.addEventListener&&synth.addEventListener("voiceschanged",showVoice)}catch(e){}}
+/* Recorded narration. Clips live in audio/ beside the page and are listed in audio/manifest.json.
+   They are downloaded into memory up front so they still play with no signal.
+   One audio element is reused for every clip: the phone lets it keep playing once a tap has started it. */
+const clips=new Map();let manifest=null;
+const player=(typeof Audio!=="undefined")?new Audio():null;
+function clipUrl(id){
+  if(clips.has(id)) return clips.get(id);
+  if(manifest&&manifest[id]&&navigator.onLine!==false) return "audio/"+id+".mp3?v="+manifest[id];
+  return null;
+}
+async function loadNarration(){
+  try{const r=await fetch("audio/manifest.json",{cache:"no-cache"});if(!r.ok) return;
+    const m=await r.json();if(!m||!m.clips||!Object.keys(m.clips).length) return;manifest=m.clips}catch(e){return}
+  showVoice();
+  for(const id of Object.keys(manifest)){
+    try{const r=await fetch("audio/"+id+".mp3?v="+manifest[id]);
+      if(r.ok){clips.set(id,URL.createObjectURL(await r.blob()));showVoice()}}catch(e){}
+  }
+}
+function audioSay(urls,my){
+  return new Promise(resolve=>{
+    let i=0;
+    const next=()=>{
+      if(my!==turn) return resolve("stopped");
+      if(i>=urls.length) return resolve("ok");
+      player.src=urls[i++];
+      const p=player.play();if(p&&p.catch) p.catch(()=>resolve("failed"));
+    };
+    player.onended=next;player.onerror=()=>resolve("failed");
+    next();
+  });
+}
 /* Phone voice. Safari drops speech that starts straight after a cancel, so we wait a moment in that case,
    and we report "failed" if no sound has started within a few seconds. */
 function synthSay(lines,my){
@@ -361,7 +403,13 @@ function synthSay(lines,my){
     setTimeout(()=>{if(my===turn&&!started) resolve("failed")},5000+wait);
   });
 }
-async function say(lines,my){
+async function say(plan,my){
+  const lines=plan.lines,urls=plan.clips.map(clipUrl);
+  if(player&&urls.length&&urls.every(Boolean)){
+    const r=await audioSay(urls,my);
+    if(r!=="failed") return r;
+    if(my!==turn) return "stopped";
+  }
   if(framed&&!ttsCap&&ttsReady) await Promise.race([ttsReady,new Promise(r=>setTimeout(r,3000))]);
   if(my!==turn) return "stopped";
   if(ttsCap){
@@ -374,19 +422,20 @@ async function say(lines,my){
 function hush(){
   turn++;
   try{ttsCap&&ttsCap.stop()}catch(e){}
+  try{player&&player.pause()}catch(e){}
   try{if(synth&&(synth.speaking||synth.pending)){synth.cancel();cancelledAt=Date.now()}}catch(e){}
 }
-async function play(stop,lead){
+async function play(stop,leadKey,auto){
   hush();const my=turn;
-  const lines=buildLines(stop,heard,lead);
+  const plan=buildPlan(stop,heard,leadKey,LEADS),lines=plan.lines;
   current=stop.id;
   $("nowTitle").textContent=stop.name;
   $("nowMeta").textContent=stop.tease||"Before you set off";
   const box=$("nowText");box.textContent="";
   for(const l of lines){const p=document.createElement("p");p.textContent=l;box.appendChild(p)}
   $("stopBtn").hidden=false;paint();
-  if(!lead) $("now").scrollIntoView({block:"start",behavior:"smooth"});
-  const how=await say(lines,my);
+  if(!auto) $("now").scrollIntoView({block:"start",behavior:"smooth"});
+  const how=await say(plan,my);
   if(my!==turn) return;
   lastHow=how;
   if(how==="silent") $("note").textContent="No voice is available here, so the story is on screen to read aloud.";
@@ -413,8 +462,8 @@ function onFix(pos){
   $("nowMeta").textContent=km(pick.d)+" away. I will start talking as you get close.";
   $("nowText").textContent="";
   if(pick.inRange&&Date.now()-lastEnd>40000){
-    const lead=pick.stop.point?sidePhrase(heading,bearing(c.latitude,c.longitude,pick.stop.lat,pick.stop.lon),pick.d):null;
-    play(pick.stop,lead||"Here we are");
+    const lead=pick.stop.point?sideOf(heading,bearing(c.latitude,c.longitude,pick.stop.lat,pick.stop.lon),pick.d):null;
+    play(pick.stop,lead,true);
   }
 }
 function onGpsError(e){
@@ -448,6 +497,9 @@ $("voiceSel").addEventListener("change",e=>{voicePref=e.target.value;try{localSt
   play({id:"welcome",name:"Voice test",tease:"This is how I sound",text:["Hello. This is how I sound. If you would rather have someone else tell the stories, choose another voice."]},null)});
 showVoice();
 paint();
+loadNarration();
+/* Keeps the page itself available if the phone reloads it with no signal. Not possible inside Claude. */
+if(!framed&&"serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}}
 })();
 </script>
 </body>
