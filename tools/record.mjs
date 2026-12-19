@@ -9,7 +9,8 @@ const apiKey = (process.env.ELEVENLABS_API_KEY || "").trim();
 const voice = (process.env.ELEVENLABS_VOICE_ID || "").trim();
 const model = (process.env.ELEVENLABS_MODEL || "eleven_multilingual_v2").trim();
 if (!apiKey || !voice) {
-  console.error("Missing repository secrets. Add ELEVENLABS_API_KEY and ELEVENLABS_VOICE_ID under Settings > Secrets and variables > Actions.");
+  const missing = [!apiKey && "ELEVENLABS_API_KEY", !voice && "ELEVENLABS_VOICE_ID"].filter(Boolean).join(" and ");
+  console.error(`Not set: ${missing}. Add as a repository secret under Settings > Secrets and variables > Actions > Secrets tab > Repository secrets, with exactly that name.`);
   process.exit(1);
 }
 
