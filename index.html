@@ -53,7 +53,7 @@ header p{margin:6px 0 0;color:var(--soft)}
 .big{flex:1 1 150px;min-height:56px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);padding:10px 16px}
 .big.ghost{background:transparent;color:var(--accent)}
 .big[hidden]{display:none}
-#note{margin:0;color:var(--soft);font-size:16px}
+#note,#voice{margin:0;color:var(--soft);font-size:16px}
 </style>
 <section id="now" aria-live="polite">
   <h2 id="nowTitle">Ready when you are</h2>
@@ -64,6 +64,7 @@ header p{margin:6px 0 0;color:var(--soft)}
     <button class="big ghost" id="stopBtn" type="button" hidden>Stop talking</button>
   </div>
   <p id="note"></p>
+  <p id="voice"></p>
 </section>
 
 <style>
@@ -302,42 +303,59 @@ function paint(){
 }
 
 /* ---------- voice ---------- */
-let ttsCap=null,current=null,turn=0,lastEnd=0,keep=[];
-try{window.claude&&window.claude.use&&window.claude.use("tts").then(t=>{ttsCap=t}).catch(()=>{})}catch(e){}
+let ttsCap=null,ttsReady=null,current=null,turn=0,lastEnd=0,keep=[],cancelledAt=0,lastHow="";
+let framed=true;try{framed=window.self!==window.top}catch(e){framed=true}
 const synth=("speechSynthesis" in window)?window.speechSynthesis:null;
 function pickVoice(){
   if(!synth) return null;
-  const v=synth.getVoices();
+  let v=[];try{v=synth.getVoices()||[]}catch(e){}
   return v.find(x=>/fiona/i.test(x.name))||v.find(x=>/en[-_]GB/i.test(x.lang)&&/enhanced|premium/i.test(x.name))
        ||v.find(x=>/en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null;
 }
-if(synth){try{synth.getVoices();synth.addEventListener&&synth.addEventListener("voiceschanged",()=>{})}catch(e){}}
+function showVoice(){
+  const v=pickVoice();
+  $("voice").textContent=ttsCap?"Voice: Claude":synth?"Voice: this phone"+(v?" ("+v.name+")":""):"Voice: none here. Stories show on screen.";
+}
+try{if(window.claude&&window.claude.use) ttsReady=window.claude.use("tts").then(t=>{ttsCap=t;showVoice();return t}).catch(()=>null)}catch(e){}
+if(synth){try{synth.getVoices();synth.addEventListener&&synth.addEventListener("voiceschanged",showVoice)}catch(e){}}
+/* Phone voice. Safari drops speech that starts straight after a cancel, so we wait a moment in that case,
+   and we report "failed" if no sound has started within a few seconds. */
 function synthSay(lines,my){
   return new Promise(resolve=>{
     const parts=lines.flatMap(l=>l.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[l]).map(x=>x.trim()).filter(Boolean);
-    const voice=pickVoice();let i=0;keep=[];
+    const voice=pickVoice();let i=0,started=false;keep=[];
     const next=()=>{
-      if(my!==turn||i>=parts.length) return resolve();
+      if(my!==turn) return resolve("stopped");
+      if(i>=parts.length) return resolve("ok");
       const u=new SpeechSynthesisUtterance(parts[i++]);
       if(voice){u.voice=voice;u.lang=voice.lang}else u.lang="en-GB";
-      u.rate=0.95;u.onend=next;u.onerror=()=>resolve();
-      keep.push(u);synth.speak(u);
+      u.rate=0.95;u.volume=1;
+      u.onstart=()=>{started=true};
+      u.onend=()=>{started=true;next()};
+      u.onerror=()=>resolve(started?"ok":"failed");
+      keep.push(u);
+      try{synth.resume()}catch(e){}
+      try{synth.speak(u)}catch(e){resolve("failed")}
     };
-    next();
+    const wait=Date.now()-cancelledAt<400?300:0;
+    if(wait) setTimeout(next,wait); else next();
+    setTimeout(()=>{if(my===turn&&!started) resolve("failed")},5000+wait);
   });
 }
 async function say(lines,my){
+  if(framed&&!ttsCap&&ttsReady) await Promise.race([ttsReady,new Promise(r=>setTimeout(r,3000))]);
+  if(my!==turn) return "stopped";
   if(ttsCap){
     try{await ttsCap.speak(lines.map(text=>({text,voice:"buttery",language:"en"})));return "ok"}
     catch(e){if(my!==turn) return "stopped"}
   }
-  if(synth){try{synth.cancel()}catch(e){} await synthSay(lines,my);return "ok"}
+  if(synth) return await synthSay(lines,my);
   return "silent";
 }
 function hush(){
   turn++;
   try{ttsCap&&ttsCap.stop()}catch(e){}
-  try{synth&&synth.cancel()}catch(e){}
+  try{if(synth&&(synth.speaking||synth.pending)){synth.cancel();cancelledAt=Date.now()}}catch(e){}
 }
 async function play(stop,lead){
   hush();const my=turn;
@@ -351,15 +369,16 @@ async function play(stop,lead){
   if(!lead) $("now").scrollIntoView({block:"start",behavior:"smooth"});
   const how=await say(lines,my);
   if(my!==turn) return;
-  if(how==="silent") $("note").textContent="This phone has no voice available here, so the story is on screen to read aloud.";
-  if(stop.id!=="welcome"){heard.add(stop.id);saveHeard()}
+  lastHow=how;
+  if(how==="silent") $("note").textContent="No voice is available here, so the story is on screen to read aloud.";
+  if(how==="failed") $("note").textContent="No sound came out. Turn the volume up, switch off silent mode, then tap the stop again.";
+  if(how!=="failed"&&stop.id!=="welcome"){heard.add(stop.id);saveHeard()}
   current=null;lastEnd=Date.now();$("stopBtn").hidden=true;paint();
 }
 $("stopBtn").addEventListener("click",()=>{hush();current=null;lastEnd=Date.now();$("stopBtn").hidden=true;paint()});
 $("resetBtn").addEventListener("click",()=>{heard=new Set();saveHeard();paint()});
 
 /* ---------- GPS: only when the page is opened on its own web address ---------- */
-let framed=true;try{framed=window.self!==window.top}catch(e){framed=true}
 const canGps=!framed&&("geolocation" in navigator)&&window.isSecureContext;
 let heading=null,lastFix=null,driving=false;
 const km=d=>d<950?Math.round(d/50)*50+" m":(d/1000).toFixed(1)+" km";
@@ -384,10 +403,12 @@ function onGpsError(e){
     ?"Location is switched off for this page. Allow it in Settings, Safari, Location, then reload. You can still tap any stop."
     :"No GPS fix yet. Keep the phone near the windscreen. You can still tap any stop.";
 }
-async function startDrive(){
-  if(driving) return;driving=true;
-  try{if(navigator.wakeLock){await navigator.wakeLock.request("screen");
+function keepAwake(){
+  try{if(navigator.wakeLock){navigator.wakeLock.request("screen").catch(()=>{});
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")navigator.wakeLock.request("screen").catch(()=>{})})}}catch(e){}
+}
+function startDrive(){
+  if(driving) return;driving=true;
   navigator.geolocation.watchPosition(onFix,onGpsError,{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
   $("note").textContent="GPS guide running. Keep this page open with the screen on, and the phone plugged in.";
 }
@@ -395,11 +416,16 @@ $("startBtn").textContent=canGps?"Start the drive":"Play the welcome";
 $("note").textContent=canGps
   ?"Tap Start once before you pull away. Stories then play by themselves as you approach each place."
   :"Tap any stop below as you approach it. Stories you have heard are ticked off.";
+/* The welcome is spoken first, inside the tap, so the phone lets the page talk.
+   Location is asked for only after it, because the permission box can cut speech off. */
 $("startBtn").addEventListener("click",async()=>{
   $("startBtn").hidden=true;
-  if(canGps) startDrive();
+  if(canGps) keepAwake();
   await play(WELCOME,null);
+  if(lastHow==="failed"){$("startBtn").textContent="Try the sound again";$("startBtn").hidden=false;return}
+  if(canGps) startDrive();
 });
+showVoice();
 paint();
 })();
 </script>
