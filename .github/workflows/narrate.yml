@@ -10,6 +10,8 @@ concurrency: narration
 jobs:
   record:
     runs-on: ubuntu-latest
+    # The ElevenLabs secrets were added to this environment, so the job has to run in it to see them.
+    environment: github-pages
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
