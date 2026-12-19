@@ -53,7 +53,10 @@ header p{margin:6px 0 0;color:var(--soft)}
 .big{flex:1 1 150px;min-height:56px;border-radius:12px;border:2px solid var(--accent);background:var(--accent);color:var(--on-accent);padding:10px 16px}
 .big.ghost{background:transparent;color:var(--accent)}
 .big[hidden]{display:none}
-#note,#voice{margin:0;color:var(--soft);font-size:16px}
+#note,#voice,#voiceRow{margin:0;color:var(--soft);font-size:16px}
+#voiceRow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#voiceRow[hidden]{display:none}
+#voiceSel{flex:1 1 180px;min-height:48px;font:400 17px var(--body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 </style>
 <section id="now" aria-live="polite">
   <h2 id="nowTitle">Ready when you are</h2>
@@ -65,6 +68,8 @@ header p{margin:6px 0 0;color:var(--soft)}
   </div>
   <p id="note"></p>
   <p id="voice"></p>
+  <p id="voiceRow" hidden><label for="voiceSel">Phone voice</label>
+    <select id="voiceSel"></select></p>
 </section>
 
 <style>
@@ -306,15 +311,29 @@ function paint(){
 let ttsCap=null,ttsReady=null,current=null,turn=0,lastEnd=0,keep=[],cancelledAt=0,lastHow="";
 let framed=true;try{framed=window.self!==window.top}catch(e){framed=true}
 const synth=("speechSynthesis" in window)?window.speechSynthesis:null;
+const VSTORE="roadguide.voice.v1";
+let voicePref="auto";try{voicePref=localStorage.getItem(VSTORE)||"auto"}catch(e){}
+function englishVoices(){try{return (synth.getVoices()||[]).filter(x=>/^en/i.test(x.lang))}catch(e){return []}}
+/* Returns a voice to force, or null to let the phone use the voice chosen in its own Settings. */
 function pickVoice(){
-  if(!synth) return null;
-  let v=[];try{v=synth.getVoices()||[]}catch(e){}
-  return v.find(x=>/fiona/i.test(x.name))||v.find(x=>/en[-_]GB/i.test(x.lang)&&/enhanced|premium/i.test(x.name))
-       ||v.find(x=>/en[-_]GB/i.test(x.lang))||v.find(x=>/^en/i.test(x.lang))||null;
+  if(!synth||voicePref==="phone") return null;
+  const v=englishVoices();
+  if(voicePref!=="auto"){const m=v.find(x=>x.voiceURI===voicePref);if(m) return m}
+  return v.find(x=>/fiona/i.test(x.name)&&/enhanced|premium/i.test(x.name))||v.find(x=>/fiona/i.test(x.name))
+       ||v.find(x=>/en[-_]GB/i.test(x.lang)&&/enhanced|premium/i.test(x.name))||null;
 }
 function showVoice(){
-  const v=pickVoice();
-  $("voice").textContent=ttsCap?"Voice: Claude":synth?"Voice: this phone"+(v?" ("+v.name+")":""):"Voice: none here. Stories show on screen.";
+  const usePhone=!ttsCap&&!!synth;
+  $("voice").textContent=ttsCap?"Voice: Claude":synth?"":"Voice: none here. Stories show on screen.";
+  $("voiceRow").hidden=!usePhone;
+  if(!usePhone) return;
+  const sel=$("voiceSel"),v=englishVoices();sel.textContent="";
+  const add=(val,label)=>{const o=document.createElement("option");o.value=val;o.textContent=label;sel.appendChild(o)};
+  const auto=(()=>{const keep=voicePref;voicePref="auto";const r=pickVoice();voicePref=keep;return r})();
+  add("auto","Best available"+(auto?" ("+auto.name+")":" (phone's own choice)"));
+  add("phone","Phone's own choice, from Settings");
+  for(const x of v) add(x.voiceURI,x.name+" ("+x.lang+")");
+  sel.value=[...sel.options].some(o=>o.value===voicePref)?voicePref:"auto";
 }
 try{if(window.claude&&window.claude.use) ttsReady=window.claude.use("tts").then(t=>{ttsCap=t;showVoice();return t}).catch(()=>null)}catch(e){}
 if(synth){try{synth.getVoices();synth.addEventListener&&synth.addEventListener("voiceschanged",showVoice)}catch(e){}}
@@ -328,7 +347,7 @@ function synthSay(lines,my){
       if(my!==turn) return resolve("stopped");
       if(i>=parts.length) return resolve("ok");
       const u=new SpeechSynthesisUtterance(parts[i++]);
-      if(voice){u.voice=voice;u.lang=voice.lang}else u.lang="en-GB";
+      if(voice){u.voice=voice;u.lang=voice.lang}
       u.rate=0.95;u.volume=1;
       u.onstart=()=>{started=true};
       u.onend=()=>{started=true;next()};
@@ -425,6 +444,8 @@ $("startBtn").addEventListener("click",async()=>{
   if(lastHow==="failed"){$("startBtn").textContent="Try the sound again";$("startBtn").hidden=false;return}
   if(canGps) startDrive();
 });
+$("voiceSel").addEventListener("change",e=>{voicePref=e.target.value;try{localStorage.setItem(VSTORE,voicePref)}catch(err){}
+  play({id:"welcome",name:"Voice test",tease:"This is how I sound",text:["Hello. This is how I sound. If you would rather have someone else tell the stories, choose another voice."]},null)});
 showVoice();
 paint();
 })();
