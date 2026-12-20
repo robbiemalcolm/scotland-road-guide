@@ -64,7 +64,8 @@ header p{margin:6px 0 0;color:var(--soft)}
   <div id="nowText"></div>
   <div class="row">
     <button class="big" id="startBtn" type="button">Play the welcome</button>
-    <button class="big ghost" id="stopBtn" type="button" hidden>Stop talking</button>
+    <button class="big" id="pauseBtn" type="button" hidden>Pause</button>
+    <button class="big ghost" id="stopBtn" type="button" hidden>Skip this story</button>
   </div>
   <p id="note"></p>
   <p id="voice"></p>
@@ -758,8 +759,40 @@ async function say(plan,my){
   if(synth) return await synthSay(lines,my);
   return "silent";
 }
+/* Pause and carry on. While paused, the story in progress holds its place and nothing new starts.
+   The car's own pause button, or the phone's lock screen, does the same thing through the audio player. */
+let paused=false,quietly=false;
+function showPause(){
+  const b=$("pauseBtn");b.textContent=paused?"Carry on":"Pause";b.classList.toggle("ghost",!paused);
+  if(paused) $("nowMeta").textContent=current?"Paused. Tap Carry on and I will pick up where I stopped.":"Paused. I will stay quiet until you tap Carry on.";
+}
+function pauseGuide(){
+  if(paused) return;paused=true;
+  quietly=true;setTimeout(()=>{quietly=false},400);
+  try{player&&!player.paused&&player.pause()}catch(e){}
+  try{synth&&synth.speaking&&synth.pause()}catch(e){}
+  try{ttsCap&&ttsCap.pause&&ttsCap.pause()}catch(e){}
+  showPause();
+}
+function resumeGuide(){
+  if(!paused) return;paused=false;
+  try{if(player&&current&&player.paused&&player.src){const p=player.play();p&&p.catch&&p.catch(()=>{})}}catch(e){}
+  try{synth&&synth.paused&&synth.resume()}catch(e){}
+  try{ttsCap&&ttsCap.resume&&ttsCap.resume()}catch(e){}
+  if(!current) lastEnd=Date.now()-20000;
+  showPause();
+  if(current){const st=byId[current]||INTERLUDES.find(i=>i.id===current);$("nowMeta").textContent=(st&&st.tease)||""}
+  else $("nowMeta").textContent="";
+}
+if(player){
+  player.addEventListener("pause",()=>{if(quietly||player.ended||!current) return;if(!paused){paused=true;showPause()}});
+  player.addEventListener("play",()=>{if(paused){paused=false;showPause()}});
+}
+try{if("mediaSession" in navigator){navigator.mediaSession.setActionHandler("pause",pauseGuide);navigator.mediaSession.setActionHandler("play",resumeGuide)}}catch(e){}
 function hush(){
   turn++;
+  quietly=true;setTimeout(()=>{quietly=false},400);
+  if(paused){paused=false;try{synth&&synth.resume()}catch(e){}}
   try{ttsCap&&ttsCap.stop()}catch(e){}
   try{player&&player.pause()}catch(e){}
   try{if(synth&&(synth.speaking||synth.pending)){synth.cancel();cancelledAt=Date.now()}}catch(e){}
@@ -772,7 +805,8 @@ async function play(stop,leadKey,auto){
   $("nowMeta").textContent=stop.tease||"Before you set off";
   const box=$("nowText");box.textContent="";
   for(const l of lines){const p=document.createElement("p");p.textContent=l;box.appendChild(p)}
-  $("stopBtn").hidden=false;paint();
+  $("stopBtn").hidden=false;$("pauseBtn").hidden=false;showPause();paint();
+  try{if("mediaSession" in navigator&&window.MediaMetadata) navigator.mediaSession.metadata=new MediaMetadata({title:stop.name,artist:"Road guide",album:"Ballater to Urquhart"})}catch(e){}
   if(!auto) $("now").scrollIntoView({block:"start",behavior:"smooth"});
   const how=await say(plan,my);
   if(my!==turn) return;
@@ -782,7 +816,8 @@ async function play(stop,leadKey,auto){
   if(how!=="failed"&&stop.id!=="welcome"){heard.add(stop.id);saveHeard()}
   current=null;lastEnd=Date.now();$("stopBtn").hidden=true;paint();
 }
-$("stopBtn").addEventListener("click",()=>{hush();current=null;lastEnd=Date.now();$("stopBtn").hidden=true;paint()});
+$("pauseBtn").addEventListener("click",()=>{paused?resumeGuide():pauseGuide()});
+$("stopBtn").addEventListener("click",()=>{if(current&&current!=="welcome"){heard.add(current);saveHeard()}hush();current=null;lastEnd=Date.now();$("stopBtn").hidden=true;paint()});
 $("resetBtn").addEventListener("click",()=>{heard=new Set();saveHeard();paint()});
 
 /* ---------- GPS: only when the page is opened on its own web address ---------- */
@@ -795,7 +830,7 @@ function onFix(pos){
   if(c.heading!=null&&!isNaN(c.heading)&&c.speed>3) heading=c.heading;
   else if(lastFix&&distM(lastFix.lat,lastFix.lon,c.latitude,c.longitude)>40) heading=bearing(lastFix.lat,lastFix.lon,c.latitude,c.longitude);
   if(!lastFix||distM(lastFix.lat,lastFix.lon,c.latitude,c.longitude)>40) lastFix={lat:c.latitude,lon:c.longitude};
-  if(current) return;
+  if(current||paused) return;
   const sp=(c.speed!=null&&!isNaN(c.speed)&&c.speed>=0)?c.speed:null;
   const act=nextAction({stops:STOPS,interludes:INTERLUDES,heard,lat:c.latitude,lon:c.longitude,speed:sp,quietMs:Date.now()-lastEnd});
   const pick=act.pick;
