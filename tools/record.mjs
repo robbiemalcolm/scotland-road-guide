@@ -18,7 +18,7 @@ const html = fs.readFileSync("index.html", "utf8");
 const data = html.match(/<script id="data">([\s\S]*?)<\/script>/)[1];
 const box = {};
 vm.createContext(box);
-vm.runInContext(data + ";this.STOPS=STOPS;this.WELCOME=WELCOME;this.LEADS=LEADS;this.INTERLUDES=INTERLUDES;", box);
+vm.runInContext(data + ";this.STOPS=STOPS;this.WELCOME=WELCOME;this.LEADS=LEADS;this.INTERLUDES=INTERLUDES;this.SAY=SAY;this.NAMECHECK=NAMECHECK;", box);
 
 const wanted = [{ id: "welcome", text: box.WELCOME.text.join("\n\n") }];
 for (const [k, text] of Object.entries(box.LEADS)) wanted.push({ id: "lead_" + k, text });
@@ -28,6 +28,18 @@ for (const s of box.STOPS) {
 }
 
 for (const i of box.INTERLUDES) wanted.push({ id: i.id, text: i.text.join("\n\n") });
+
+// A numbered list of candidate respellings, so the owner can listen and say which numbers sound right.
+wanted.push({ id: "namecheck", text: box.NAMECHECK.map((p, i) => `${i + 1}. ${p[1]}.`).join("\n") });
+
+// Swap in the spoken spelling of place names. Longer names first, so one name inside another is not half-replaced.
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const say = [...box.SAY].sort((a, b) => b[0].length - a[0].length);
+for (const c of wanted) if (c.id !== "namecheck") for (const [shown, spoken] of say) c.text = c.text.replace(new RegExp(`\\b${esc(shown)}\\b`, "g"), spoken);
+
+// "only: <clip id>" on the first line of narration/trigger.txt records just that clip and leaves the rest alone.
+const only = (process.env.ONLY || "").trim();
+if (only) { const keep = wanted.filter(c => c.id === only); wanted.length = 0; wanted.push(...keep); console.log(`Recording only: ${only}`); }
 
 fs.mkdirSync("audio", { recursive: true });
 const manifestPath = "audio/manifest.json";
@@ -75,6 +87,6 @@ try {
 }
 // Drop clips that no longer belong to any story.
 const ids = new Set(wanted.map(c => c.id));
-for (const id of Object.keys(manifest.clips)) if (!ids.has(id)) { delete manifest.clips[id]; fs.rmSync(`audio/${id}.mp3`, { force: true }); }
+if (!only) for (const id of Object.keys(manifest.clips)) if (!ids.has(id)) { delete manifest.clips[id]; fs.rmSync(`audio/${id}.mp3`, { force: true }); }
 save();
 console.log(`Done. ${made} recorded (${chars} characters), ${kept} unchanged, ${wanted.length} clips in total.`);

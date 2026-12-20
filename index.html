@@ -451,6 +451,19 @@ for(const id of ["standfast","macallan","deilstanes","lhanbryde","coxton"]) STOP
 STOPS.find(s=>s.id==="glenfiddich").r=2600;
 /* Interludes general enough to be used in another part of the route if its own run out. */
 for(const id of ["i_cro_1","i_cro_2","i_cro_4","i_cro_5","i_don_2","i_don_4","i_don_5","i_don_7","i_fid_1","i_fid_2","i_fid_3","i_cab_1","i_cab_2","i_cab_3","i_spe_2","i_lai_2","i_lai_3","i_lai_7"]) INTERLUDES.find(i=>i.id===id).roam=true;
+/* How to SAY place names. The page shows the proper spelling; the recording job swaps in the spelling on the right
+   before the text goes to the voice, so only the audio changes. Add a pair here and re-run the recording. */
+const SAY=[];
+/* Candidate respellings to audition, read out as a numbered list in audio/namecheck.mp3. Nothing here is used until moved into SAY. */
+const NAMECHECK=[
+ ["Glenbuchat","Glenbucket"],["Auchindoun","Ochindoon"],["Auchindoir","Ochindore"],["Cabrach","Cabbrach"],["Lhanbryde","Lanbride"],
+ ["Culblean","Culblane"],["Rhynie","Rye-nee"],["Garioch","Geery"],["Bennachie","Benna-hee"],["Craigellachie","Craig-ellachy"],
+ ["Glenfiddich","Glenfiddick"],["Balvenie","Bal-venny"],["Mortlach","Mort-lach"],["Rothes","Rothiss"],["Elgin","El-ghin"],
+ ["Urquhart","Urkurt"],["Moray","Murray"],["Scurdargue","Scur-darg"],["Lesmoir","Lezmore"],["Aldivalloch","Aldi-valloch"],
+ ["Deveron","Devveron"],["Migvie","Migvy"],["Tillypronie","Tilly-prony"],["Kinord","Kin-ord"],["Druminnor","Drum-innor"],
+ ["Spynie","Spy-nee"],["Pitgaveny","Pit-gavny"],["Badenoch","Baddenoch"],["Ballaterach","Balla-terrach"],["Craigendarroch","Craig-en-darroch"],
+ ["Towie","Tow-ee"],["Glenkindie","Glen-kindy"],["Cromar","Cro-mar"],["Birnie","Burny"],["Edom o' Gordon","Eedom o Gordon"]
+];
 /* The three ways home, as stop ids in driving order. Drawn on the map as straight dashed guide lines. */
 const ROUTES=[
  ["ballater","gairnshiel","corgarff","lecht","tomintoul","glenlivet","ballindalloch","aberlour","craigellachie","rothes","elgin","urquhart"],

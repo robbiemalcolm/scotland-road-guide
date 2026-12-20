@@ -1,1 +1,2 @@
-Recording requested 2026-12-19 19:20 UTC, continuous story
+only: namecheck
+Requested 2026-12-20 13:00 UTC

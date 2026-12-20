@@ -17,6 +17,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Read which clips to record
+        run: echo "ONLY=$(sed -n '1s/^only:[[:space:]]*//p' narration/trigger.txt)" >> "$GITHUB_ENV"
       - name: Record clips with ElevenLabs
         run: node tools/record.mjs
         env:
